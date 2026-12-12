@@ -113,11 +113,25 @@ function trainingCopy(){
    'Water now enters from above. Turn it right in row 3, column 3.'][demo.used]]
 }
 
+// Pending decisions never survive a reload. Restore the uncommitted result.
+let pendingResult
 let targetSpoken=!!run?.targetSpoken
+function resumeMode(){
+ if(inspectionModes.includes(mode)||mode==='cell')return 'row'
+ if(trainingModes.includes(mode)||mode==='manual')return helpFrom
+ switch(mode){
+ case 'resultConfirm':return 'result'
+ case 'exitConfirm':return exitReturn
+ case 'restartConfirm':return 'pause'
+ case 'scores':return scoreReturn
+ case 'options':return returnMode
+ default:return mode
+ }
+}
 function save(){
  try{
   localStorage.tideworksArcade=JSON.stringify({sound,best,still,scores,trained,
-   run:{b,undoStack,round,score,seed,spare,runId,targetSpoken,mode:mode==='exitConfirm'?exitReturn:mode==='restartConfirm'?'pause':inspectionModes.includes(mode)?'row':trainingModes.includes(mode)||mode==='manual'?helpFrom:mode==='scores'?scoreReturn:mode==='cell'?'row':mode==='options'?returnMode:mode}})
+   run:{b,undoStack,round,score,seed,spare,runId,targetSpoken,mode:resumeMode()}})
  }catch{}
 }
 let returnMode='row'
@@ -344,14 +358,25 @@ function actions(){
  }else if(mode==='check'){
   add('Keep building',selectRow)
   add('Run water now',pump)
+ }else if(mode==='resultConfirm'){
+  add('Back to result',()=>{pendingResult=null;mode='result'})
+  add('Confirm · '+pendingResult.label,()=>{
+   const action=pendingResult.run
+   pendingResult=null
+   action()
+  })
  }else if(mode==='result'){
-  if(cleared(b))add('Next round',()=>{round++;deal()})
-  else if(!cleared(b)&&spare&&b.end==null)add('Use spare · Retry',()=>{spare=false;deal(round<3&&b.w===5+round,!b.fixed)})
-  else add('Play again',start)
+  const leave=(label,run)=>{
+   if(!canUndo())return add(label,run)
+   add(label+'…',()=>{pendingResult={label,run};mode='resultConfirm'})
+  }
+  if(cleared(b))leave('Next round',()=>{round++;deal()})
+  else if(spare&&b.end==null)leave('Use spare · Retry',()=>{spare=false;deal(round<3&&b.w===5+round,!b.fixed)})
+  else leave('Play again',start)
   if(canUndo())add('Undo placement',undoPlacement)
   add('Score details',()=>mode='tally')
   add('High scores',showScores)
-  add('Main menu',returnToTitle)
+  leave('Main menu',returnToTitle)
  }
  return list
 }
@@ -380,6 +405,8 @@ function copy(){
  case 'quit':return ['End this run?','Return to menu?','Your current game will end. Your best score stays saved.']
  case 'check':return ['Final flush','Run water now?',b.end!=null?'Meet the target and reach OUT. No retry or undo after this.':'Running water ends building and clears Undo. Unused pipes cost 50 each.']
  case 'pump':return ['Final flush','Water running','Watch how far the water gets.']
+ case 'resultConfirm':return ['Leave round',pendingResult.label+'?',
+  'This clears Undo for this round. Choose Back to keep your result and review the last placement.']
  case 'result':return [win?'+'+points(b)+' points':spare&&b.end==null?'One spare available':'Run ended',
   win?'Round clear!':b.end!=null||!spare?'Game over':'Pipe burst!',
   win?n+' filled. Bonuses +'+(b.bonus+Math.max(0,n-b.goal)*50)+'. Unused −'+waste(b)+'. ':
