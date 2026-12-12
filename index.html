@@ -105,6 +105,16 @@ footer button{min-width:0;line-height:1.1}
 #choice{overflow-wrap:anywhere}
 body[data-mode=options] #choice{font-size:1em}
 @media(max-height:560px){body[data-mode=options] #help{display:none}}
+#lens{display:none}
+@media(min-width:600px) and (min-height:600px){
+ footer button{min-width:64px}
+ body:is([data-mode=cell],[data-mode=practiceCell],[data-mode=readCell],[data-mode=readSpecial],[data-mode=readDetail]) #choice{
+  position:relative;min-height:104px;padding:.4em 108px .4em .55em;align-content:center
+ }
+ #choice #lens:not([hidden]){display:block;position:absolute;right:4px;top:50%;transform:translateY(-50%);width:96px;height:96px;background:#10191c}
+ #position{display:block;font:bold .85em system-ui}
+}
+@media(max-width:599px),(max-height:599px){#position{display:none}}
 </style>
 <main>
 <article><canvas id="base"></canvas><canvas id="water" aria-hidden="true"></canvas>
@@ -120,7 +130,7 @@ body[data-mode=options] #choice{font-size:1em}
 <div id="feed"><div id="labels"><b id="piece"></b><span>Next →</span></div>
 <div id="rack"><canvas width="128" height="128" id="q0"></canvas><canvas width="128" height="128" id="q1"></canvas><canvas width="128" height="128" id="q2"></canvas><canvas width="128" height="128" id="q3"></canvas><canvas width="128" height="128" id="q4"></canvas></div></div>
 <div id="brief"><div><small id="zone"></small><h1 id="task"></h1></div><p id="help"></p></div>
-<div id="menu"></div><div id="choice" role="status"></div>
+<div id="menu"></div><div id="choice" role="status"><span id="actionText"></span><span id="position" aria-hidden="true"></span><canvas id="lens" width="192" height="192" aria-hidden="true" hidden></canvas></div>
 <footer><button id="next"><kbd>SPACE</kbd><span id="nextText">Next</span></button><button id="undo" aria-label="Undo placement" hidden disabled>↶ Undo</button><button id="go"><kbd>ENTER</kbd><span id="goText">Confirm</span></button></footer>
 </aside></main>
 <script src="hub/ios-audio-fix.js"></script><script src="hub/safe-audio.js"></script><script src="hub/platform.js"></script><script src="hub/graphics-quality.js"></script><script src="hub/scan-status-badge.js"></script><script src="hub/choice-scan.js"></script><script src="hub/scan-manager.js"></script><script src="hub/voice-manager.js"></script><script src="hub/communication-channel.js"></script><script src="hub/communication-speech.js"></script><script src="logic.js"></script><script src="three.min.js"></script><script src="view.js"></script><script src="game.js"></script></html>

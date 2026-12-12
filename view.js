@@ -304,11 +304,35 @@ function draw(b,mode,selected,target=null){
    c.strokeRect(-.39,-.39,.78,.78)
    c.restore()
   }
+  if(focus||i===target){
+   // Two-tone corners stay visible against metal, gold and dark tiles.
+   c.save()
+   c.globalAlpha=1
+   c.setLineDash([])
+   for(let corner=0;corner<4;corner++){
+    c.rotate(Math.PI/2)
+    c.beginPath();c.moveTo(-.45,-.22);c.lineTo(-.45,-.45);c.lineTo(-.22,-.45)
+    c.strokeStyle='#061015';c.lineWidth=.105;c.stroke()
+    c.strokeStyle='#fff';c.lineWidth=.052;c.stroke()
+   }
+   c.restore()
+  }
   if(braking&&(row||focus)){
    c.setLineDash([.05,.045]);c.strokeStyle='#fff';c.lineWidth=.04
    c.strokeRect(-.42,-.42,.84,.84)
   }
   c.restore()
+ }
+ // Show the tile artwork separately from animated water. Never cover the board.
+ const cell=mode==='cell'?selected:mode.startsWith('read')?target:null
+ const lens=$('lens')
+ lens.hidden=!Number.isInteger(cell)||cell<0||cell>=b.w*b.h
+ $('position').textContent=''
+ if(!lens.hidden){
+  const [x,y]=xy(cell),size=s*r
+  lens.getContext('2d').drawImage(canvas,canvas.width/2+(x-.5)*size,
+   canvas.height/2+(y-.5)*size,size,size,0,0,lens.width,lens.height)
+  $('position').textContent='Row '+(1+Math.floor(cell/b.w))+' · Col '+(1+cell%b.w)+(b.wet.includes(cell)?' · Wet':'')
  }
  const pts=[b.start,...b.wet].map(xy)
  pts[0][0]+=.34

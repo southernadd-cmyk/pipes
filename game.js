@@ -432,7 +432,7 @@ function paint(){
  const auto=scan.getSettings().autoScan
  const paused=document.body.classList.contains('parked')
  const hint=paused?'Enter to start scanning':auto?'Scanning…':'Space to scan'
- $('choice').textContent=action?.label||(mode==='pump'?'Flowing…':hint)
+ $('actionText').textContent=action?.label||(mode==='pump'?'Flowing…':hint)
  $('nextText').textContent=auto&&scan.getSettings().spaceBrake?'Brake':'Next'
  $('goText').textContent=paused?'Resume':'Confirm'
  $('titleHint').textContent=hint
