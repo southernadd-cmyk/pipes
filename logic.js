@@ -1,37 +1,70 @@
-const dirs=['Right','Down','Left','Up']
-function step(i,d,w,h){
- const j=i+[1,w,-1,-w][d]
- return j<0||j>=w*h||Math.abs(i%w-j%w)>1?-1:j
+// Ports are ordered clockwise. A crossing has two independent channels.
+const ports=['EW','NS','NE','ES','SW','WN','NESW']
+const names=['Horizontal','Vertical','Up + right','Right + down','Down + left','Left + up','Cross']
+const compass='ESWN'
+const opposite=d=>(d+2)%4
+function step(b,i,d){
+ const j=i+[1,b.w,-1,-b.w][d]
+ return j<0||j>=b.w*b.h||Math.abs(j%b.w-i%b.w)>1?-1:j
 }
-function route(b,path){
- const {w,h,stars,goal,rocks}=b
- // Breadth first search over position, visited cells and collected rings.
- const need=stars.filter(i=>!path.includes(i))
- const queue=[[path.at(-1)]]
- for(let k=0;k<queue.length&&k<20000;k++){
-  const p=queue[k],i=p.at(-1)
-  if(i===goal){if(need.every(j=>p.includes(j)))return p; continue}
-  for(let d=0;d<4;d++){
-   const j=step(i,d,w,h)
-   if(j>=0&&!rocks.includes(j)&&!path.includes(j)&&!p.includes(j))queue.push([...p,j])
-  }
- }
+function exit(piece,d){
+ const p=ports[piece],entry=compass[opposite(d)]
+ if(!p?.includes(entry))return -1
+ return piece===6?d:compass.indexOf(p.replace(entry,''))
 }
-function level(n,seed){
+function level(round,seed){
  const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
  const pick=a=>a[Math.floor(random()*a.length)]
- const w=n<=3?5:n<=8?6:7,h=n<=3?4:5
- const cells=Array.from({length:w*h},(_,i)=>i)
- for(let attempt=0;;attempt++){
-  const start=w*(n===1?1:Math.floor(random()*h))
-  const goal=w*(1+(n===1?1:Math.floor(random()*h)))-1
-  const stars=[],rocks=[],b={w,h,start,goal,stars,rocks}
-  const free=()=>cells.filter(i=>i!==start&&i!==goal&&!stars.includes(i)&&!rocks.includes(i))
-  for(let k=0;k<(n<4?0:n<10?1:n<17?2:3);k++)stars.push(pick(free().filter(i=>i%w>0&&i%w<w-1)))
-  for(let k=0;k<Math.min(9,Math.floor(n/2));k++)rocks.push(pick(free()))
-  const solution=route(b,[start])
-  if(!solution||solution.length<Math.min(13,w+Math.floor(n/3)))continue
-  return {...b,limit:solution.length-1+(n<4?6:n<8?4:n<13?2:n<16?1:0)}
+ const b={w:5+round,h:round?5:4,goal:[5,8,11][round],delay:5-round,
+  tiles:{},rocks:[],deck:[],used:0,wet:[],dir:0,penalty:0,bonus:0}
+ b.start=b.w*(1+Math.floor(random()*(b.h-2)))
+ // Construct a legal route, then scramble small batches within the head start.
+ let route,dirs
+ do{
+  route=[b.start];dirs=[0]
+  while(route.length<=b.goal){
+   const j=step(b,route.at(-1),dirs.at(-1))
+   if(j<0||route.includes(j))break
+   route.push(j)
+   const next=[0,1,2,3].filter(d=>step(b,j,d)>=0&&!route.includes(step(b,j,d)))
+   if(!next.length)break
+   dirs.push(pick(next))
+  }
+ }while(dirs.length<=b.goal||dirs.filter((d,i)=>i&&d!==dirs[i-1]).length<2+round)
+ const free=Array.from({length:b.w*b.h},(_,i)=>i).filter(i=>!route.includes(i))
+ for(let k=0;k<round*3;k++)b.rocks.push(free.splice(Math.floor(random()*free.length),1)[0])
+ const order=route.slice(1).map((cell,i)=>{
+  let piece=ports.findIndex((_,p)=>exit(p,dirs[i])===dirs[i+1])
+  if(piece<2&&random()<.35)piece=6
+  return {cell,piece}
+ })
+ const witness=[]
+ function deal(item){witness.push(item.cell);b.deck.push(item.piece)}
+ if(!round)deal(order.shift())
+ while(order.length){
+  const batch=order.splice(0,round===0||round===2&&witness.length?2:3)
+  while(batch.length)deal(batch.splice(Math.floor(random()*batch.length),1)[0])
+  if(order.length&&witness.length<=3&&round!==0)deal({cell:pick(free),piece:pick([0,1,2,3,4,5,6])})
  }
+ while(b.deck.length<80)b.deck.push(Math.floor(random()*7))
+ return {b,witness}
 }
-if(typeof module!=='undefined')module.exports={level,route,step}
+function open(b,i){
+ return Number.isInteger(i)&&i>=0&&i<b.w*b.h&&i!==b.start&&!b.rocks.includes(i)&&!b.wet.includes(i)
+}
+function ahead(b){return step(b,b.wet.at(-1)??b.start,b.dir)}
+function advance(b){
+ const j=ahead(b),d=exit(b.tiles[j],b.dir)
+ if(d<0){b.done=true;b.leak=j;return}
+ if(b.wet.includes(j))b.bonus+=250
+ b.wet.push(j);b.dir=d
+}
+function place(b,i){
+ if(b.done||!open(b,i))return false
+ if(i in b.tiles)b.penalty+=50
+ b.tiles[i]=b.deck[b.used++]
+ if(b.used>=b.delay)advance(b)
+ return true
+}
+function points(b){return Math.max(0,b.wet.length*100+b.bonus-b.penalty+(b.wet.length>=b.goal?500:0))}
+if(typeof module!=='undefined')module.exports={level,advance,place,open,exit,points,ahead}
