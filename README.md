@@ -63,3 +63,9 @@ Run `node test.cjs` to replay 6,000 generated solutions and check crossing and l
 Cycle to **Undo placement** with Space and press Enter, or tap **Undo**. Repeat to step back through the current round. A placement that causes a spill can be undone from its result. Confirming **Run water** or leaving the round ends Undo history.
 
 See the [Benny’s Hub accessibility audit](ACCESSIBILITY-AUDIT.md) for tested behaviour, known gaps and remaining device checks.
+
+## Learning the controls
+
+Choose **How to play** on the title screen for an untimed practice board. Follow the dashed square from the inlet through one straight and two bends. Choosing a wrong tile gives a hint and another try. Practice water advances immediately so each connection is visible. Choose **Instructions** for the ten-page reference or **Leave practice** to return.
+
+During a game, cycle past the rows to **How to play**. You can read the instructions or practise without changing your real queue, water, Undo history, scores or spare. Reloading during practice returns to the underlying screen. Each new board announces its target once with speech enabled. The number stays visible throughout.
