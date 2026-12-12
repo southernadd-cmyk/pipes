@@ -9,7 +9,9 @@ with sync_playwright() as driver:
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(Path(__file__).with_name('index.html').resolve().as_uri())
-    key = page.keyboard.press
+    def key(name):
+        page.wait_for_timeout(65)  # Respect the Hub's 50 ms default cooldown.
+        page.keyboard.press(name)
     evaluate = page.evaluate
 
     def select(label):
@@ -18,19 +20,22 @@ with sync_playwright() as driver:
                 key('Enter')
                 return
             key('Space')
-        raise AssertionError(label)
+        raise AssertionError((label, errors, evaluate('mode'),evaluate('index')))
 
     def snapshot():
         return evaluate('({b,score,spare,best,scores,round})')
 
     # Check actual behaviour against the audit, including known gaps.
-    print('Launch choice', page.locator('#choice').text_content())
+    assert evaluate('index===-1')
+    key('Enter')
+    assert evaluate("mode==='title' && index===-1")
+    page.wait_for_timeout(65)
     page.keyboard.down('Space')
-    print('Before release', page.locator('#choice').text_content())
+    assert evaluate('index===-1')
     page.keyboard.up('Space')
     select('Options')
     select('Sound')
-    print('Focus after toggle', page.locator('#choice').text_content())
+    assert page.locator('#choice').text_content().startswith('Sound')
     select('Back')
     select('Start game')
     assert page.locator('#undo').is_disabled()
@@ -51,9 +56,11 @@ with sync_playwright() as driver:
     # Leave the inlet disconnected. Undo the placement causing a spill.
     for _ in range(4):
         select('Row 1')
+        key('Space')
         key('Enter')
     before = snapshot()
     select('Row 1')
+    key('Space')
     key('Enter')
     assert evaluate("mode==='result' && b.done")
     page.reload()
@@ -67,7 +74,7 @@ with sync_playwright() as driver:
     assert not evaluate('spare || undoStack.length')
 
     # Use a deterministic fixture to exercise flow, reservoir and score rollback.
-    evaluate("()=>{round=1;seed=1234;deal();render(false)}")
+    evaluate("()=>{round=1;seed=1234;deal();openScreen()}")
     route = evaluate('level(round,seed+round*7919).witness')
     for cell in route:
         y, x = divmod(cell, 8)

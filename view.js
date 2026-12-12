@@ -297,6 +297,10 @@ function draw(b,mode,selected){
     c.fill(new Path2D('M-.48 -.15L-.28 0 -.48 .15Z'))
    }
   }
+  if(braking&&(row||focus)){
+   c.setLineDash([.05,.045]);c.strokeStyle='#fff';c.lineWidth=.04
+   c.strokeRect(-.42,-.42,.84,.84)
+  }
   c.restore()
  }
  const pts=[b.start,...b.wet].map(xy)

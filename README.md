@@ -2,7 +2,14 @@
 
 [Play the endless switch game](https://southernadd-cmyk.github.io/pipes/)
 
-Use Space to cycle and Enter to confirm. On touchscreens use the two buttons. There is no clock and holding a key does not repeat a move.
+[Start with one switch](https://southernadd-cmyk.github.io/pipes/?scan=auto) enables and saves Auto Scan. The regular link uses the saved setting, defaulting to two switches. These settings are shared with compatible games on the same origin.
+
+- **Two switches** — release Space to move forward, hold it for 650 ms to start scanning backwards and release Enter to select. An empty highlight is a rest step. Enter does nothing there.
+- **One switch** — wait for a highlight and release Enter to select. Options → Auto Scan changes mode. Scan speed cycles from 1 to 5 seconds and defaults to 2. Switch scanning never advances water.
+- **Parking** — when enabled in a compatible Hub, Enter starts a parked scan without selecting. With Space Brake enabled, press Space to freeze the choice and tap again to resume. A dotted outline marks the stopped choice.
+- **Speech** — use Options to toggle narration and choose a voice. Parking, loop count, brake and speech wait belong in Hub Settings. A separately hosted Hub cannot share settings across origins.
+
+Shared web modules are from [NARBEHOUSE](https://github.com/NARBEHOUSE/Narbehouse.github.io/tree/main/bennyshub/shared) under the [included MIT licence](hub/LICENSE). This is an independent game.
 
 ## How to play
 

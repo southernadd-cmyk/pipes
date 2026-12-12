@@ -1,9 +1,16 @@
 let stored={}
 try{stored=JSON.parse(localStorage.tideworksArcade||'{}')}catch{}
-let {voice=false,sound=true,best=0,run}=stored
+const scan=window.NarbeScanManager,speech=window.NarbeVoiceManager
+// An explicit one-switch launch avoids requiring a second switch for setup.
+if(new URLSearchParams(location.search).get('scan')==='auto')scan.setAutoScan(true)
+let {sound=true,best=0,run}=stored
+try{
+ if(typeof stored.voice==='boolean'&&!localStorage.getItem('narbe-voice-settings'))
+  speech.updateSettings({ttsEnabled:stored.voice})
+}catch{}
 still=stored.still??matchMedia('(prefers-reduced-motion: reduce)').matches
 let mode=run?.mode||'title',b=run?.b,round=run?.round||0,score=run?.score||0
-let seed=run?.seed,spare=run?.spare??true,index=0,row,items=[],audio
+let seed=run?.seed,spare=run?.spare??true,index=-1,row,items=[],audio
 // Keep a round-local stack. Each snapshot precedes both placement and flow.
 let undoStack=run?.undoStack||[]
 function canUndo(){
@@ -18,9 +25,6 @@ function undoPlacement(){
  best=previous.best
  returnMode='row'
  selectRow()
- const y=Math.floor(previous.cell/b.w)
- const at=actions().findIndex(a=>a.value===y)
- if(at>=0)index=at
 }
 let runId=run?.runId||('old-'+seed),page=0,scoreReturn='title'
 let scores=Array.isArray(stored.scores)?stored.scores:[]
@@ -53,7 +57,7 @@ function scoreboard(){
 }
 function save(){
  try{
-  localStorage.tideworksArcade=JSON.stringify({voice,sound,best,still,scores,
+  localStorage.tideworksArcade=JSON.stringify({sound,best,still,scores,
    run:{b,undoStack,round,score,seed,spare,runId,mode:mode==='scores'?scoreReturn:mode==='cell'?'row':mode==='options'?returnMode:mode}})
  }catch{}
 }
@@ -70,8 +74,6 @@ function deal(legacy=false,classic=false){
 }
 function selectRow(){
  mode='row'
- const i=ahead(b)
- index=Math.max(0,actions().findIndex(a=>a.value===Math.floor(i/b.w)))
 }
 function tone(freq){
  if(!sound||!window.AudioContext)return
@@ -81,23 +83,24 @@ function tone(freq){
  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)
 }
 function finish(){
- mode='result';index=0
+ mode='result'
  if(cleared(b)){score+=points(b);bank()}
  best=Math.max(best,score)
  tone(cleared(b)?780:118)
 }
 function pump(){
  undoStack=[]
- mode='pump';index=0
+ mode='pump'
  if(b.hold)b.hold--;else advance(b)
  if(b.done)finish()
  else tone(310+b.wet.length*22)
- render()
+ openScreen()
  if(mode==='pump')setTimeout(pump,still?100:340)
 }
 function actions(){
  const list=[]
- const add=(label,run,value)=>list.push({label,run,value})
+ const add=(label,run,value,id)=>list.push({label,run,value,
+  id:id??(value!=null?mode+'-'+value:label.split(' · ')[0])})
  const options=()=>add('Options',()=>{returnMode=mode;mode='options'})
  if(mode==='scores'){
   add('Back',()=>mode=scoreReturn)
@@ -120,7 +123,11 @@ function actions(){
   add('Back',()=>mode='title')
  }else if(mode==='options'){
   add('Back',()=>mode=returnMode)
-  add('Speech · '+(voice?'On':'Off'),()=>{voice=!voice;window.speechSynthesis?.cancel()})
+  const prefs=scan.getSettings()
+  add('Speech · '+(speech.getSettings().ttsEnabled?'On':'Off'),()=>speech.toggleTTS())
+  add('Voice · '+speech.getVoiceDisplayName(speech.getCurrentVoice()),()=>speech.cycleVoice())
+  add('Auto Scan · '+(prefs.autoScan?'On — One switch':'Off — Two switches'),()=>scan.toggleAutoScan())
+  add('Scan speed · '+prefs.scanInterval/1000+' s',()=>scan.cycleScanSpeed())
   add('Sound · '+(sound?'On':'Off'),()=>sound=!sound)
   add('Motion · '+(still?'Off':'On'),()=>still=!still)
   if(returnMode==='row')add('End game…',()=>mode='quit')
@@ -131,11 +138,11 @@ function actions(){
   for(let y=0;y<b.h;y++){
    const cells=Array.from({length:b.w},(_,x)=>y*b.w+x).filter(i=>open(b,i))
    if(mode==='row'&&cells.length)add('Row '+(y+1),()=>{
-    row=y;mode='cell';index=Math.max(0,cells.indexOf(ahead(b)))
+    row=y;mode='cell'
    },y)
    if(mode==='cell'&&row===y)for(const i of cells){
     add((i in b.tiles?'Replace −50':'Place')+' · Col '+(i%b.w+1),()=>{
-     const before={board:JSON.parse(JSON.stringify(b)),cell:i,score,scores,best}
+     const before={board:JSON.parse(JSON.stringify(b)),score,scores,best}
      if(!place(b,i))return
      undoStack.push(before)
      if(b.done)finish()
@@ -144,11 +151,7 @@ function actions(){
    }
   }
   if(canUndo())add('Undo placement',undoPlacement)
-  if(mode==='cell')add('Back to rows',()=>{
-   selectRow()
-   const original=actions().findIndex(a=>a.value===row)
-   if(original>=0)index=original
-  })
+  if(mode==='cell')add('Back to rows',selectRow)
   else{
    if(b.tank!=null)add('Board guide',()=>mode='guide')
    if(b.used)add('Run water…',()=>mode='check')
@@ -183,7 +186,7 @@ function copy(){
  case 'title':return ['Endless arcade','Feed the flow','Clear a board to bank your score. Keep going for as many rounds as you like.']
  case 'rules':return ['1 / 2 · Build','Pick a row, then a tile','Space cycles. Enter selects. Pieces cannot rotate. Build ahead or park a piece anywhere. Replacing a dry pipe costs 50.']
  case 'rules2':return ['2 / 2 · Flow','Beat the spill','Reach the target before a spill. Crosses go straight both ways. One section per placement. Boards marked OUT require delivery and have no retry.']
- case 'options':return ['Settings','Options','Space cycles through settings. Enter changes the selected option.']
+ case 'options':return ['Settings','Options','Select Auto Scan for one switch. Scan speed runs from 1 to 5 seconds.']
  case 'quit':return ['End this run?','Return to menu?','Your current game will end. Your best score stays saved.']
  case 'check':return ['Final flush','Run water now?',b.end!=null?'Fill '+b.goal+' and reach OUT. No retry or undo after this.':'Running water ends building and clears Undo. Unused pipes cost 50 each.']
  case 'pump':return ['Final flush','Water running','Watch how far the water gets.']
@@ -193,7 +196,7 @@ function copy(){
   b.end!=null?(b.delivered?'Reached OUT too early. ':'Missed OUT. ')+n+' of '+b.goal+' filled. Both goals are required.':
   'Flow stopped at '+n+' of '+b.goal+'. '+(spare?'Retry the same deal.':'Best '+best+'.')]
  }
- const a=items[index]
+ const a=items[index]||{}
  if(a.label==='Board guide')return ['Help','Special pipes','Confirm to review the symbols and rules.']
  if(a.label==='Run water…')return ['Finish early','Run water','Let the water flow through your layout without placing more pipes.']
  if(a.label==='Options')return ['Settings','Options','Adjust speech, sound or motion, or end this game.']
@@ -208,17 +211,13 @@ function copy(){
  b.used<b.delay?'Build ahead. Park unwanted pieces away from your route. Crosses carry water straight.':
  'Each placement moves water one pipe. A gap or wrong opening causes a spill.']
 }
-function render(speak=true){
+function paint(){
  document.body.dataset.mode=mode
  if(!b)b=level(0,477).b
- items=actions()
  const action=items[index],texts=copy()
  $('undo').hidden=!['row','cell','result'].includes(mode)
  $('undo').disabled=!canUndo()
  $('undo').classList.toggle('selected',action?.run===undoPlacement)
- if(speak==='undo'){
-  texts[2]='Placement undone. The pipe is back in the queue.'
- }
  ;['zone','task','help'].forEach((id,i)=>$(id).textContent=texts[i])
  if(mode==='scores')scoreboard()
  $('stage').textContent=mode==='scores'?'Top 10':'Round '+(round+1)
@@ -237,39 +236,136 @@ function render(speak=true){
  }))
  $('distance').textContent='Flow '+b.wet.length+' / '+b.goal
  $('pressure').textContent=b.done?'Stopped':b.hold?'Pause '+b.hold:b.used<b.delay?'Starts in '+(b.delay-b.used)+(b.delay-b.used===1?' tile':' tiles'):'1 per tile'
- $('choice').textContent=action?.label||'Flowing…'
+ const auto=scan.getSettings().autoScan
+ const paused=document.body.classList.contains('parked')
+ const hint=paused?'Enter to start scanning':auto?'Scanning…':'Space to scan'
+ $('choice').textContent=action?.label||(mode==='pump'?'Flowing…':hint)
+ $('nextText').textContent=auto&&scan.getSettings().spaceBrake?'Brake':'Next'
+ $('goText').textContent=paused?'Resume':'Confirm'
+ $('titleHint').textContent=hint
+ $('stepMode').textContent=auto?'One switch':'Two switches'
  $('piece').textContent='Now · '+names[b.deck[b.used]]
  for(let i=0;i<5;i++){
   const p=b.deck[b.used+i]
   preview('q'+i,p);$('q'+i).ariaLabel=(i?'Next '+i:'Current')+' '+names[p]
  }
  draw(b,mode,action?.value)
- if(voice&&speak&&mode!=='pump'&&window.speechSynthesis){
-  speechSynthesis.cancel()
-  speechSynthesis.speak(new SpeechSynthesisUtterance((speak==='undo'?'Placement undone. '+$('piece').textContent+'. ':speak==='full'?texts[1]+'. '+(mode==='row'?$('piece').textContent+'. '+$('pressure').textContent+(!b.used?'. '+texts[2]:''):texts[2])+'. ':'')+$('choice').textContent))
+}
+
+// Stationary choices share one controller. Only a confirmed flush owns the clock.
+const HOLD_MS=650
+let controller,pressed=null,reverseTimer,braking=false
+const parentFocus=new Map()
+function spoken(item){
+ if(mode==='scores'&&item.label.startsWith('Read rank'))return copy()[2]
+ if(mode==='cell'&&item.value!=null)return names[b.deck[b.used]]+'. '+item.label
+ return item.label
+}
+function openScreen(restoreId=null,notice=''){
+ items=actions()
+ if(mode==='pump'){
+  controller.setSuspended(true)
+  controller.open([],{startParked:false})
+ }else{
+  if(controller.getState().suspended)controller.setSuspended(false)
+  controller.open(items,{restoreId,startParked:restoreId===null})
+  if(restoreId===null||notice){
+   const intro=mode==='row'?
+    [$('task').textContent,$('piece').textContent,$('pressure').textContent,!b.used?$('help').textContent:'']:
+    [$('task').textContent,$('help').textContent]
+   if(controller.getState().parked)intro.push('Parked. Press Enter to start scanning')
+   else if(mode==='title')intro.push(scan.getSettings().autoScan?'One switch. Enter selects.':'Space scans. Enter selects.')
+   controller.announceCurrent([notice,...intro].filter(Boolean).join('. '))
+  }
  }
  save()
 }
-function press(confirm){
- if(mode==='pump')return
- tone(confirm?450:280)
- const undoing=confirm&&items[index]?.run===undoPlacement
- if(confirm){const a=items[index];index=0;a.run()}
- else index=(index+1)%items.length
- render(undoing?'undo':confirm?'full':true)
+function refresh(){
+ if(!controller||mode==='pump')return
+ items=actions()
+ controller.setItems(items)
 }
-window.addEventListener('keydown',e=>{
- if(['Space','Enter','NumpadEnter'].includes(e.code)){
-  e.preventDefault()
-  if(!e.repeat)press(e.code!=='Space')
+function activate(item){
+ const from=mode,oldPage=page
+ const undoing=item.run===undoPlacement
+ tone(undoing?380:450)
+ item.run()
+ if(mode==='pump'||from==='check'&&mode==='result')return
+ if(mode===from&&page===oldPage&&!undoing){
+  refresh()
+  controller.announceCurrent()
+  save()
+  return
  }
-})
-$('undo').onclick=()=>{
- if(!canUndo())return
- tone(380);undoPlacement();render('undo')
+ const back=item.label.startsWith('Back')||item.label.startsWith('Keep')
+ if(!back&&mode!==from)parentFocus.set(from,item.id)
+ const restore=back?parentFocus.get(mode)??null:null
+ openScreen(restore,undoing?'Placement undone':'')
 }
-$('next').onclick=()=>press(false)
-$('go').onclick=()=>press(true)
+function releaseInput(){
+ clearTimeout(reverseTimer)
+ pressed=null
+ controller.setInputHeld(false)
+}
+function cancelInput(){
+ releaseInput()
+ scan.resetInputState()
+}
+function reverse(){
+ if(pressed?.key!=='Space'||pressed.brake)return
+ pressed.reversed=true
+ controller.step(-1)
+ reverseTimer=setTimeout(reverse,scan.getScanInterval())
+}
+function down(e){
+ if(!['Space','Enter','NumpadEnter'].includes(e.code))return
+ e.preventDefault()
+ if(e.repeat||pressed||mode==='pump'||controller.getState().suspended)return
+ pressed={key:e.code}
+ if(e.code==='Space'&&controller.brakePress()){pressed.brake=true;return}
+ controller.setInputHeld(true)
+ if(e.code==='Space')reverseTimer=setTimeout(reverse,HOLD_MS)
+}
+function up(e){
+ if(!['Space','Enter','NumpadEnter'].includes(e.code))return
+ e.preventDefault()
+ if(!pressed||pressed.key!==e.code)return
+ const {brake,reversed}=pressed
+ releaseInput()
+ if(mode==='pump')return
+ if(brake){controller.brakeRelease();return}
+ if(e.code==='Space'){
+  if(!reversed){tone(280);controller.step(1)}
+ }else controller.select()
+}
+function pointer(action){
+ if(mode==='pump'||pressed)return
+ if(action==='undo'){if(canUndo())activate({run:undoPlacement,label:'Undo placement',id:'undo'})}
+ else if(action==='go')controller.select()
+ else if(!controller.brakePress())controller.step(1)
+ else controller.brakeRelease()
+}
+if(!b)b=level(0,477).b
+controller=scan.createChoiceScan({
+ choice:true,holdThreshold:HOLD_MS,statusHost:$('parkHost'),
+ getElement:()=>$('choice'),getLabel:spoken,
+ onHighlight(item,state){
+  index=state.index
+  braking=state.braked
+  document.body.classList.toggle('parked',state.parked)
+  document.body.classList.toggle('braked',braking)
+  document.body.classList.toggle('blank',index<0)
+  paint()
+ },
+ onSelect:activate
+})
+scan.subscribe(refresh)
+speech.onSettingsChange(refresh)
+NarbePlatform.lifecycle.onActivity(active=>{if(!active)cancelInput()})
+window.addEventListener('narbe-input-cancelled',cancelInput)
+window.addEventListener('keydown',down)
+window.addEventListener('keyup',up)
+for(const id of ['next','go','undo'])$(id).onclick=()=>pointer(id)
 new ResizeObserver(()=>draw(b,mode,items[index]?.value)).observe($('base'))
 if(mode==='pump')pump()
-else render('full')
+else openScreen()

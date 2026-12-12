@@ -94,11 +94,21 @@ footer button{min-width:0;line-height:1.1}
 @media(min-height:600px){footer button{min-height:64px}}
 @media(max-aspect-ratio:6/5){footer kbd{display:block;margin:0}}
 @media(min-aspect-ratio:6/5) and (max-height:560px){footer{gap:3px}footer button{font-size:.93em}}
+#parkHost{position:absolute;z-index:3;right:1em;top:.3em;color:#101918}
+.narbe-scan-status-badge{background:var(--gold);padding:.15em .5em;border:2px solid black}
+#titleHint{display:none}
+.blank #titleHint{display:block;margin-top:.5em;color:var(--gold)}
+.blank #choice{background:#101d20;color:#c8dedc;box-shadow:none;border-left-color:#516569}
+.blank #choice:before{content:none}
+[data-narbe-scan-paused],.braked #menu .active{outline:4px dotted white;outline-offset:2px}
+#choice{overflow-wrap:anywhere}
+body[data-mode=options] #choice{font-size:1em}
+@media(max-height:560px){body[data-mode=options] #help{display:none}}
 </style>
 <main>
 <article><canvas id="base"></canvas><canvas id="water" aria-hidden="true"></canvas>
-<div id="splash"><div id="logo"><span>TIDE</span>WORKS</div><em>Pipe puzzle arcade</em></div><div id="leader"><table><caption>HIGH SCORES</caption><thead><tr><th>#</th><th>Score</th><th>Cleared</th><th>Date</th></tr></thead><tbody id="ranks"></tbody></table></div></article>
-<aside>
+<div id="splash"><div id="logo"><span>TIDE</span>WORKS</div><em><span id="stepMode"></span><span id="titleHint"></span></em></div><div id="leader"><table><caption>HIGH SCORES</caption><thead><tr><th>#</th><th>Score</th><th>Cleared</th><th>Date</th></tr></thead><tbody id="ranks"></tbody></table></div></article>
+<aside><div id="parkHost"></div>
 <header><strong>TIDEWORKS</strong></header>
 <div id="display">
 <section><span id="stage"></span><span id="score"></span></section>
@@ -110,6 +120,6 @@ footer button{min-width:0;line-height:1.1}
 <div id="rack"><canvas width="128" height="128" id="q0"></canvas><canvas width="128" height="128" id="q1"></canvas><canvas width="128" height="128" id="q2"></canvas><canvas width="128" height="128" id="q3"></canvas><canvas width="128" height="128" id="q4"></canvas></div></div>
 <div id="brief"><div><small id="zone"></small><h1 id="task"></h1></div><p id="help"></p></div>
 <div id="menu"></div><div id="choice" role="status"></div>
-<footer><button id="next"><kbd>SPACE</kbd>Next</button><button id="undo" aria-label="Undo placement" hidden disabled>↶ Undo</button><button id="go"><kbd>ENTER</kbd>Confirm</button></footer>
+<footer><button id="next"><kbd>SPACE</kbd><span id="nextText">Next</span></button><button id="undo" aria-label="Undo placement" hidden disabled>↶ Undo</button><button id="go"><kbd>ENTER</kbd><span id="goText">Confirm</span></button></footer>
 </aside></main>
-<script src="logic.js"></script><script src="three.min.js"></script><script src="view.js"></script><script src="game.js"></script></html>
+<script src="hub/platform.js"></script><script src="hub/scan-status-badge.js"></script><script src="hub/choice-scan.js"></script><script src="hub/scan-manager.js"></script><script src="hub/voice-manager.js"></script><script src="logic.js"></script><script src="three.min.js"></script><script src="view.js"></script><script src="game.js"></script></html>
