@@ -449,10 +449,11 @@ function paint(){
   return segment
  }))
  $('spare').textContent=training?'Practice only':board.end!=null?'OUT · No retry':spare?'◆ Spare available':'◇ Spare used'
- $('menu').replaceChildren(...items.map((a,i)=>{
-  const line=document.createElement('div')
+ if(mode==='title')$('menu').replaceChildren(...items.map((a,i)=>{
+  const line=$('menu').children[i]||document.createElement('button')
   line.textContent=a.label
-  if(i===index)line.className='active'
+  line.classList.toggle('active',i===index)
+  line.onclick=()=>{if(!pressed&&!pointerHold&&mode==='title')activate(a)}
   return line
  }))
  $('distance').textContent='Flow '+board.wet.length+' / '+board.goal
@@ -538,6 +539,7 @@ function releaseInput(){
  if(!helpCall)controller.setInputHeld(false)
 }
 function cancelInput(){
+ endPointer()
  clearHelp()
  releaseInput()
  scan.resetInputState()
@@ -552,7 +554,7 @@ function reverse(){
 function down(e){
  if(!['Space','Enter','NumpadEnter'].includes(e.code))return
  e.preventDefault()
- if(e.repeat||pressed||mode==='pump'||controller.getState().suspended)return
+ if(e.repeat||pressed||pointerHold||mode==='pump'||controller.getState().suspended)return
  pressed={key:e.code}
  if(e.code==='Space'&&controller.brakePress()){pressed.brake=true;return}
  controller.setInputHeld(true)
@@ -571,7 +573,7 @@ function up(e){
  }else controller.select()
 }
 function pointer(action){
- if(mode==='pump'||pressed)return
+ if(mode==='pump'||pressed||pointerHold)return
  if(action==='undo'){if(canUndo())activate({run:undoPlacement,label:'Undo placement',id:'undo'})}
  else if(action==='go')controller.select()
  else if(!controller.brakePress()){clearHelp();controller.step(1)}
@@ -597,7 +599,66 @@ NarbePlatform.lifecycle.onActivity(active=>{if(!active)cancelInput()})
 window.addEventListener('narbe-input-cancelled',cancelInput)
 window.addEventListener('keydown',down)
 window.addEventListener('keyup',up)
-for(const id of ['next','go','undo'])$(id).onclick=()=>pointer(id)
+// Pointer holds use the same brake clock as Space. Capture keeps release
+// reliable even when the pointer leaves the button.
+let pointerHold=null
+function beginPointer(event){
+ if(!event.isPrimary||event.button!==0||pointerHold||pressed||mode==='pump')return
+ const target=event.currentTarget
+ const brake=target===$('next')&&scan.getSettings().autoScan&&scan.getSettings().spaceBrake
+ if(!brake&&target!==$('go')&&target!==$('choice'))return
+ pointerHold={id:event.pointerId,brake,wasBraked:braking}
+ target.setPointerCapture(event.pointerId)
+ if(brake)controller.brakePress()
+ else controller.setInputHeld(true)
+}
+function endPointer(event){
+ if(!pointerHold||event&&event.pointerId!==pointerHold.id)return
+ const {brake,wasBraked}=pointerHold
+ pointerHold=null
+ if(!brake){
+  if(!helpCall)controller.setInputHeld(false)
+  return
+ }
+ controller.brakeRelease()
+ // Cancellation is never a short tap that should latch the brake.
+ if(event?.type!=='pointerup'&&braking!==wasBraked&&braking){
+  controller.brakePress()
+  controller.brakeRelease()
+ }
+}
+for(const id of ['next','choice','go']){
+ const control=$(id)
+ control.addEventListener('pointerdown',beginPointer)
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])
+  control.addEventListener(type,endPointer)
+}
+$('next').onclick=event=>{
+ if(event.detail&&scan.getSettings().autoScan&&scan.getSettings().spaceBrake)return
+ pointer('next')
+}
+for(const id of ['go','undo'])$(id).onclick=()=>pointer(id)
+$('choice').onclick=()=>pointer('go')
+
+$('water').onclick=event=>{
+ if(pressed||pointerHold||!['row','cell','practiceRow','practiceCell','survey','readCell'].includes(mode))return
+ const board=trainingModes.includes(mode)?demo:b
+ const rect=$('base').getBoundingClientRect()
+ const size=Math.min(rect.width/(board.w+.12),rect.height/(board.h+.12))
+ const x=Math.floor((event.clientX-rect.left-rect.width/2)/size+board.w/2)
+ const y=Math.floor((event.clientY-rect.top-rect.height/2)/size+board.h/2)
+ if(x<0||y<0||x>=board.w||y>=board.h)return
+ const cell=y*board.w+x
+ if(!['survey','readCell'].includes(mode)&&!open(board,cell))return
+ if(['row','practiceRow','survey'].includes(mode)){
+  const rowAction=items.find(a=>a.value===y)
+  if(!rowAction)return
+  activate(rowAction)
+ }
+ if(!['cell','practiceCell','readCell'].includes(mode))return
+ const tile=items.find(a=>a.value===cell)
+ if(tile)activate(tile)
+}
 function drawCurrent(){
  const training=trainingModes.includes(mode)
  const display=mode==='survey'?'row':mode==='practiceRow'?'row':mode==='practiceCell'?'cell':mode
