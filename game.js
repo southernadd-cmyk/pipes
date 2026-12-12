@@ -129,6 +129,7 @@ function render(speak=true){
  ;['zone','task','help'].forEach((id,i)=>$(id).textContent=texts[i])
  $('stage').textContent='Round '+(round+1)+'/3'
  $('score').textContent=mode==='title'?'Best '+best:(score+(mode==='result'?0:points(b)))+' pts'
+ $('distance').style.setProperty('--progress',Math.min(100,100*b.wet.length/b.goal)+'%')
  $('distance').textContent='Flow '+b.wet.length+' / '+b.goal
  $('pressure').textContent=b.done?'Stopped':b.used<b.delay?'Starts in '+(b.delay-b.used)+(b.delay-b.used===1?' tile':' tiles'):'1 per tile'
  $('choice').textContent=action?.label||'Flowing…'

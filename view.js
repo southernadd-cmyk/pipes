@@ -5,6 +5,93 @@ try{
  renderer=new THREE.WebGLRenderer({canvas:$('water'),alpha:true,antialias:true})
  renderer.setPixelRatio(Math.min(2,devicePixelRatio))
 }catch(e){renderer=null}
+// Tileable multi-scale height field. RG stores surface slopes, B stores depth.
+function materialMaps(){
+ let seed=83
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ const size=256,N=size*size,height=new Float32Array(N)
+ for(let cells=4;cells<=128;cells*=2){
+  const grid=Float32Array.from({length:cells*cells},()=>rand()-.5)
+  const at=(x,y)=>grid[(y%cells)*cells+x%cells]
+  const smooth=x=>x*x*(3-2*x)
+  for(let i=0;i<N;i++){
+   const x=i%size*cells/size,y=(i>>8)*cells/size,u=x|0,v=y|0
+   const a=smooth(x-u),b=smooth(y-v)
+   height[i]+=((at(u,v)*(1-a)+at(u+1,v)*a)*(1-b)+(at(u,v+1)*(1-a)+at(u+1,v+1)*a)*b)*4/cells
+  }
+ }
+ const sample=(x,y)=>height[(x&255)+256*(y&255)]
+ const pixels=new Uint8Array(N*4)
+ const plate=document.createElement('canvas')
+ plate.width=plate.height=size
+ const c=plate.getContext('2d'),img=c.createImageData(size,size)
+ let grain
+ for(let i=0;i<N;i++){
+  const x=i%size,y=i>>8
+  if(!x)grain=rand()*12
+  const grey=105+grain+rand()*40+height[i]*60
+  img.data.set([grey,grey,grey,255],i*4)
+  const slope=(a,b)=>Math.max(0,Math.min(255,128+(a-b)*650))
+  pixels.set([slope(sample(x-1,y),sample(x+1,y)),slope(sample(x,y-1),sample(x,y+1)),128+height[i]*100,255],4*i)
+ }
+ c.putImageData(img,0,0)
+ for(let i=0;i<115;i++){
+  c.fillStyle=rand()<.5?'#fff3':'#0004'
+  c.fillRect(rand()*256,rand()*256,rand()*75,.75)
+ }
+ let normal
+ if(renderer){
+  normal=new THREE.DataTexture(pixels,size,size)
+  normal.wrapS=normal.wrapT=THREE.RepeatWrapping
+  normal.generateMipmaps=true
+  normal.minFilter=THREE.LinearMipmapLinearFilter
+  normal.magFilter=THREE.LinearFilter
+  normal.needsUpdate=true
+ }
+ return {plate,normal}
+}
+const maps=materialMaps()
+const liquidShader=`
+ uniform float time,len;
+ uniform sampler2D ripple;
+ varying vec2 v;
+ varying vec3 n;
+ varying vec3 pos;
+ float spot(vec3 r,vec3 sun,float power){
+  return pow(max(dot(r,normalize(sun)),0.),power);
+ }
+ void main(){
+  float x=v.x*len;
+  
+  float side=sin(v.y*6.283185);
+  float t=time*.54;
+  vec2 st=vec2(x,side*.23);
+  vec3 a=texture2D(ripple,(st-vec2(t,.015*time))*vec2(.72,1.8)).rgb-.5;
+  vec3 b=texture2D(ripple,(st.yx+vec2(.07,-t*.73))*vec2(3.3,1.85)+a.xy*.038).rgb-.5;
+  vec3 c=texture2D(ripple,st*vec2(.41,1.1)+vec2(-t*.3,0.)).rgb-.5;
+  vec2 slope=a.xy*.55+b.yx*.26+c.xy*.31;
+  vec3 N=normalize(vec3(n.xy*.39+slope*1.38, max(.05,n.z)));
+  vec3 r=reflect(vec3(0.,0.,-1.),N);
+  float fresnel=.035+.965*pow(1.-N.z,3.);
+  float caustic=pow(max(0.,1.-abs(a.z+b.z*.64+c.z*.55)*4.),5.);
+  float depth=smoothstep(.06,.96,n.z+a.z*.4);
+  vec3 body=mix(vec3(.05,.46,.43),vec3(.012,.145,.195),depth);
+  body+=vec3(.10,.49,.51)*(.38+caustic*.44+c.z*1.1+a.z*.55);
+  // Reflection of high windows, dark rafters and a warm side light.
+  vec2 q=r.xy/max(.15,r.z)+pos.xy*.17;
+  q+=c.xy*.92;float bars=smoothstep(.08,.14,abs(fract(q.x*1.9)-.5));
+  float panel=(1.-smoothstep(.14,.21,abs(q.y-.43)))*bars;
+  vec3 sky=mix(vec3(.02,.09,.14),vec3(.65,.89,1.),smoothstep(-.6,.9,r.y));
+  vec3 color=mix(body,sky,fresnel);
+  color+=vec3(.94,.98,1.)*(panel*.34+spot(r,vec3(-.4,.65,.85),68.)*1.6);
+  color+=vec3(1.,.83,.52)*spot(r,vec3(.8,-.5,.6),90.);
+  color+=vec3(.55,.93,1.)*smoothstep(.80,.99,abs(side))*.24;
+  vec2 bubble=fract(vec2((x-t)*9.,side*3.)+a.xy*.17)-.5;
+  float radius=length(bubble);
+  color+=vec3(.8,.97,1.)*smoothstep(.14,.28,b.z)*(.9-smoothstep(.01,.05,abs(radius-.11)));
+  gl_FragColor=vec4(color,1.);
+ }`
+
 function tube(points,W,H,s){
  if(!renderer)return
  const T=THREE
@@ -27,12 +114,12 @@ function tube(points,W,H,s){
   }
  }
  // Compression fittings mark the joints between tiles.
- for(let i=1;i<coords.length;i++){
+ for(let i=1;i<coords.length-1;i++){
   const a=coords[i-1],b=coords[i]
-  const band=new T.Mesh(new T.CylinderGeometry(.254,.254,.095,32),new T.MeshPhongMaterial({
-   color:i===1?0xf8ad44:0x95b6bd,specular:0xffffff,shininess:22
+  const band=new T.Mesh(new T.CylinderGeometry(.286,.286,.14,32),new T.MeshPhongMaterial({
+   color:i===1?0xf8ad44:0xb09068,specular:0xffffff,shininess:22
   }))
-  band.position.copy(a).lerp(b,.5)
+  band.position.copy(a).lerp(b,.5);band.position.z=.12
   if(a.x!==b.x)band.rotation.z=Math.PI/2
   scene.add(band)
  }
@@ -42,39 +129,78 @@ function tube(points,W,H,s){
   mesh.position.z=z
   scene.add(mesh)
  }
- pipe(.222,0,new T.MeshPhongMaterial({color:0x779dad,specular:0xffffff,shininess:18}))
+ pipe(.264,0,new T.MeshPhongMaterial({color:0x8a6b45,specular:0xffe2ae,shininess:22,bumpMap:maps.normal,bumpScale:.009}))
+ pipe(.231,.14,new T.MeshPhongMaterial({color:0x16272d,specular:0xd2faff,shininess:45}))
  flow={value:clock}
- pipe(.157,.18,new T.ShaderMaterial({
-  uniforms:{time:flow,len:{value:length}},
-  vertexShader:`varying vec2 v;varying vec3 n;
-  void main(){v=uv;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-  fragmentShader:`varying vec2 v; varying vec3 n;uniform float time,len;
-  void main(){
-   float x=v.x*len-time*.65,y=v.y*6.283;
-   float wave=sin(13.*x+3.*sin(y*3.+x))+sin(25.*x-y*4.+sin(time*2.));
-   float glint=pow(max(0.,dot(normalize(n+vec3(.12*wave,.07*wave,0.)),normalize(vec3(-.3,.5,1.)))),18.);
-   vec3 c=mix(vec3(.01,.21,.49),vec3(.02,.93,.98),n.z*.85+wave*.12);
-   c+=vec3(.65,.93,1.)*(glint*.8+smoothstep(1.76,2.,wave)*.55);
-   gl_FragColor=vec4(c,1.);
-  }`
+ pipe(.194,.28,new T.ShaderMaterial({
+  uniforms:{time:flow,len:{value:length},ripple:{value:maps.normal}},
+  vertexShader:`varying vec2 v;varying vec3 n;varying vec3 pos;
+   void main(){v=uv;n=normal;pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:liquidShader
  }))
  renderer.setSize(W*s,H*s,false)
  cancelAnimationFrame(frame)
+ let last=-100
  function render(t){
+  if(t-last<31){frame=requestAnimationFrame(render);return}
+  last=t
   flow.value=clock=t*.001
   renderer.render(scene,camera)
   if(!still)frame=requestAnimationFrame(render)
  }
  render(performance.now())
 }
+function gradient(c,coords,colors){
+ const g=c.createLinearGradient(...coords)
+ colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
+ return g
+}
+const brass=['#3c2415','#a86d39','#ffe6a6','#c18b4b','#76401d','#eab872','#432810']
+const chrome=['#0c171e','#72858d','#f2faff','#a4afb1','#364149','#869397','#121e24']
+function grain(c,i,alpha){
+ c.save();c.clip();c.globalCompositeOperation='overlay';c.globalAlpha=alpha
+ c.drawImage(maps.plate,(i*47)%88,(i*31)%88,164,164,-.5,-.5,1,1);c.restore()
+}
+function disc(c,x,y,r,fill){
+ c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill()
+}
+function tile(c,i,row,focus,leak){
+ c.beginPath();c.roundRect(-.484,-.484,.968,.968,.065)
+ c.fillStyle=gradient(c,[-.46,-.5,.43,.5],chrome);c.fill()
+ c.strokeStyle=focus||row?'#ffdd63':leak?'#ff734f':'#090e12'
+ c.lineWidth=focus||row?.038:.014;c.stroke()
+ c.beginPath();c.roundRect(-.453,-.453,.906,.906,.05)
+ c.fillStyle=gradient(c,[-.32,-.5,.26,.52],focus?['#ffe58a','#edac37']:row?['#876125','#51330d']:['#40525a','#283b43','#14232a'])
+ c.fill();grain(c,i,.82)
+ c.strokeStyle='#0a141a';c.lineWidth=.016;c.stroke()
+ for(const x of [-.386,.386])for(const y of [-.386,.386]){
+  disc(c,x,y,.033,'#101718')
+  disc(c,x,y,.024,gradient(c,[x,y-.025,x,y+.025],['#bcc8bf','#20282b']))
+  c.fillStyle='#151e20';c.fillRect(x-.017,y-.005,.034,.009)
+ }
+}
 function pipePath(c,p){
  for(const pair of p===6?['EW','NS']:[ports[p]]){
   const [a,z]=[...pair].map(k=>[[.5,0],[0,.5],[-.5,0],[0,-.5]][compass.indexOf(k)])
   c.beginPath();c.moveTo(...a);c.quadraticCurveTo(0,0,...z)
-  for(const [width,col] of [[.48,'#071421'],[.42,'#a7c2cf'],[.33,'#536e81'],[.23,'#172c3c']]){
+  for(const [width,col] of [[.561,'#060b0d'],[.525,'#79512b'],[.49,'#e1af72'],[.455,'#815128'],[.42,'#ffdc9b'],[.385,'#0c1316'],[.32,'#1d2b30'],[.27,'#080f13']]){
    c.lineWidth=width;c.strokeStyle=col;c.stroke()
   }
+  for(const k of pair){
+   c.save();c.rotate(compass.indexOf(k)*Math.PI/2)
+   c.fillStyle=gradient(c,[0,-.305,0,.305],chrome);c.fillRect(.37,-.305,.125,.61)
+   c.fillStyle=gradient(c,[0,-.28,0,.28],brass);c.fillRect(.4,-.28,.063,.56)
+   c.restore()
+  }
  }
+}
+function inlet(c){
+ disc(c,0,0,.422,'#080f12')
+ disc(c,0,0,.4,gradient(c,[-.28,-.28,.28,.28],brass))
+ disc(c,0,0,.337,'#321e12')
+ disc(c,0,0,.308,gradient(c,[0,-.32,0,.32],['#ffda7a','#ff9525','#ba4614']))
+ grain(c,4,.6)
+ c.fillStyle='#211506';c.fill(new Path2D('M-.21 -.075H0V-.202L.24 0 0 .202V.075H-.21Z'))
 }
 function preview(id,p){
  const c=$(id).getContext('2d')
@@ -82,6 +208,9 @@ function preview(id,p){
 }
 let previous=''
 function draw(b,mode,selected){
+ // Attract screen shows a flowing example without changing the saved deal.
+ if(mode==='title')b={w:5,h:4,start:5,wet:[6,11,12,7,2,3,8,13,18,19],dir:3,
+  rocks:[0,15],tiles:{6:4,11:2,12:5,7:6,2:3,3:4,8:1,13:1,18:2,19:5,16:0,4:3}}
  const c=ctx,canvas=c.canvas,w=canvas.clientWidth,h=canvas.clientHeight
  const s=Math.min(w/(b.w+.12),h/(b.h+.12))
  if(!s)return
@@ -94,17 +223,12 @@ function draw(b,mode,selected){
   c.save();c.translate(...xy(i))
   const row=mode==='row'&&Math.floor(i/b.w)===selected
   const focus=mode==='cell'&&i===selected
-  const g=c.createLinearGradient(0,-.5,0,.5)
-  g.addColorStop(0,focus?'#ffe379':row?'#79632c':'#294c60')
-  g.addColorStop(1,focus?'#cc9230':row?'#4b4024':'#112736')
-  c.beginPath();c.roundRect(-.47,-.47,.94,.94,.09)
-  c.fillStyle=g;c.fill();c.strokeStyle=row||focus?yellow:i===b.leak?'#ff825c':'#426377';c.lineWidth=.03;c.stroke()
+  tile(c,i,row,focus,i===b.leak)
   c.textAlign='center';c.textBaseline='middle';c.font='900 .37px system-ui'
   if(b.rocks.includes(i)){
    c.fillStyle='#091622';c.fillRect(-.39,-.39,.78,.78);c.fillStyle='#a2b4bc';c.fillText('×',0,0)
   }else if(i===b.start){
-   c.fillStyle='#ff963e';c.beginPath();c.arc(0,0,.39,0,7);c.fill()
-   c.fillStyle='#182939';c.fill(new Path2D('M-.24 -.08H0V-.22L.27 0 0 .22V.08H-.24Z'))
+   inlet(c)
   }else{
    if(i in b.tiles)pipePath(c,b.tiles[i])
    if(focus){
@@ -130,6 +254,15 @@ function draw(b,mode,selected){
  }
  const key=JSON.stringify([pts,w,h,still])
  if(!renderer){
-  c.beginPath();pts.forEach(p=>c.lineTo(...p));c.lineJoin='round';c.strokeStyle='#28f5ff';c.lineWidth=.22;c.stroke()
+  c.beginPath();c.moveTo(...pts[0])
+  for(let i=1;i<pts.length-1;i++){
+   const [x,y]=pts[i],[u,v]=pts[i+1]
+   c.quadraticCurveTo(x,y,(x+u)/2,(y+v)/2)
+  }
+  c.lineTo(...pts.at(-1));c.lineJoin='round'
+  for(const [width,col] of [[.405,'#10242a'],[.36,'#9affff'],[.32,'#1dbac0'],[.26,'#058593'],[.17,'#075363']]){
+   c.strokeStyle=col;c.lineWidth=width;c.stroke()
+  }
+  c.setLineDash([.04,.09,.12,.24]);c.strokeStyle='#cbffff99';c.lineWidth=.025;c.stroke()
  }else if(key!==previous){tube(pts,W,H,s);previous=key}
 }
