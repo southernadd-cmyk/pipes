@@ -1,0 +1,27 @@
+name: Tideworks checks
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check game and publishing assets
+        run: |
+          node test.cjs
+          for file in *.js hub/*.js; do node --check "$file"; done
+          test -s favicon.png
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser driver
+        run: |
+          python -m pip install playwright==1.56.0
+          echo "CHROME_BIN=$(which google-chrome)" >> "$GITHUB_ENV"
+      - name: Switch and game regression checks
+        run: |
+          for suite in test_*.py; do python "$suite"; done
