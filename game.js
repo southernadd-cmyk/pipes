@@ -4,6 +4,24 @@ let {voice=false,sound=true,best=0,run}=stored
 still=stored.still??matchMedia('(prefers-reduced-motion: reduce)').matches
 let mode=run?.mode||'title',b=run?.b,round=run?.round||0,score=run?.score||0
 let seed=run?.seed,spare=run?.spare??true,index=0,row,items=[],audio
+// Keep a round-local stack. Each snapshot precedes both placement and flow.
+let undoStack=run?.undoStack||[]
+function canUndo(){
+ return undoStack.length>0&&['row','cell','result'].includes(mode)
+}
+function undoPlacement(){
+ if(!canUndo())return
+ const previous=undoStack.pop()
+ b=previous.board
+ score=previous.score
+ scores=previous.scores
+ best=previous.best
+ returnMode='row'
+ selectRow()
+ const y=Math.floor(previous.cell/b.w)
+ const at=actions().findIndex(a=>a.value===y)
+ if(at>=0)index=at
+}
 let runId=run?.runId||('old-'+seed),page=0,scoreReturn='title'
 let scores=Array.isArray(stored.scores)?stored.scores:[]
 if(!scores.length&&best>0)scores.push({id:'legacy',score:best})
@@ -36,7 +54,7 @@ function scoreboard(){
 function save(){
  try{
   localStorage.tideworksArcade=JSON.stringify({voice,sound,best,still,scores,
-   run:{b,round,score,seed,spare,runId,mode:mode==='scores'?scoreReturn:mode==='cell'?'row':mode==='options'?returnMode:mode}})
+   run:{b,undoStack,round,score,seed,spare,runId,mode:mode==='scores'?scoreReturn:mode==='cell'?'row':mode==='options'?returnMode:mode}})
  }catch{}
 }
 let returnMode='row'
@@ -46,6 +64,7 @@ function start(){
  round=score=0;spare=true;deal()
 }
 function deal(legacy=false,classic=false){
+ undoStack=[]
  b=level(round,seed+round*7919,legacy,classic).b
  selectRow()
 }
@@ -68,6 +87,7 @@ function finish(){
  tone(cleared(b)?780:118)
 }
 function pump(){
+ undoStack=[]
  mode='pump';index=0
  if(b.hold)b.hold--;else advance(b)
  if(b.done)finish()
@@ -106,7 +126,7 @@ function actions(){
   if(returnMode==='row')add('End game…',()=>mode='quit')
  }else if(mode==='quit'){
   add('Keep playing',selectRow)
-  add('End game',()=>{mode='title';round=score=0;b=null})
+  add('End game',()=>{mode='title';round=score=0;b=null;undoStack=[]})
  }else if(mode==='row'||mode==='cell'){
   for(let y=0;y<b.h;y++){
    const cells=Array.from({length:b.w},(_,x)=>y*b.w+x).filter(i=>open(b,i))
@@ -115,13 +135,20 @@ function actions(){
    },y)
    if(mode==='cell'&&row===y)for(const i of cells){
     add((i in b.tiles?'Replace −50':'Place')+' · Col '+(i%b.w+1),()=>{
-     place(b,i)
+     const before={board:JSON.parse(JSON.stringify(b)),cell:i,score,scores,best}
+     if(!place(b,i))return
+     undoStack.push(before)
      if(b.done)finish()
      else selectRow()
     },i)
    }
   }
-  if(mode==='cell')add('Back to rows',selectRow)
+  if(canUndo())add('Undo placement',undoPlacement)
+  if(mode==='cell')add('Back to rows',()=>{
+   selectRow()
+   const original=actions().findIndex(a=>a.value===row)
+   if(original>=0)index=original
+  })
   else{
    if(b.tank!=null)add('Board guide',()=>mode='guide')
    if(b.used)add('Run water…',()=>mode='check')
@@ -134,14 +161,16 @@ function actions(){
   if(cleared(b))add('Next round',()=>{round++;deal()})
   else if(!cleared(b)&&spare&&b.end==null)add('Use spare · Retry',()=>{spare=false;deal(round<3&&b.w===5+round,!b.fixed)})
   else add('Play again',start)
+  if(canUndo())add('Undo placement',undoPlacement)
   add('Score details',()=>mode='tally')
   add('High scores',showScores)
-  add('Main menu',()=>{mode='title';round=score=0;b=null})
+  add('Main menu',()=>{mode='title';round=score=0;b=null;undoStack=[]})
  }
  return list
 }
 function copy(){
  const n=b.wet.length,win=cleared(b)
+ if(items[index]?.run===undoPlacement)return ['Undo','Take back one pipe','Restore the previous piece, water position and score. Confirm to undo.']
  switch(mode){
  case 'scores':{
   const rank=index-1-Number(scores.length>5)+5*page
@@ -156,7 +185,7 @@ function copy(){
  case 'rules2':return ['2 / 2 · Flow','Beat the spill','Reach the target before a spill. Crosses go straight both ways. One section per placement. Boards marked OUT require delivery and have no retry.']
  case 'options':return ['Settings','Options','Space cycles through settings. Enter changes the selected option.']
  case 'quit':return ['End this run?','Return to menu?','Your current game will end. Your best score stays saved.']
- case 'check':return ['Final flush','Run water now?',b.end!=null?'Fill '+b.goal+' and reach OUT. No retry.':'Water runs to the first gap. Each unused pipe costs 50.']
+ case 'check':return ['Final flush','Run water now?',b.end!=null?'Fill '+b.goal+' and reach OUT. No retry or undo after this.':'Running water ends building and clears Undo. Unused pipes cost 50 each.']
  case 'pump':return ['Final flush','Water running','Watch how far the water gets.']
  case 'result':return [win?'+'+points(b)+' points':spare&&b.end==null?'One spare available':'Run ended',
   win?'Round clear!':b.end!=null||!spare?'Game over':'Pipe burst!',
@@ -184,6 +213,12 @@ function render(speak=true){
  if(!b)b=level(0,477).b
  items=actions()
  const action=items[index],texts=copy()
+ $('undo').hidden=!['row','cell','result'].includes(mode)
+ $('undo').disabled=!canUndo()
+ $('undo').classList.toggle('selected',action?.run===undoPlacement)
+ if(speak==='undo'){
+  texts[2]='Placement undone. The pipe is back in the queue.'
+ }
  ;['zone','task','help'].forEach((id,i)=>$(id).textContent=texts[i])
  if(mode==='scores')scoreboard()
  $('stage').textContent=mode==='scores'?'Top 10':'Round '+(round+1)
@@ -211,16 +246,17 @@ function render(speak=true){
  draw(b,mode,action?.value)
  if(voice&&speak&&mode!=='pump'&&window.speechSynthesis){
   speechSynthesis.cancel()
-  speechSynthesis.speak(new SpeechSynthesisUtterance((speak==='full'?texts[1]+'. '+(mode==='row'?$('piece').textContent+'. '+$('pressure').textContent+(!b.used?'. '+texts[2]:''):texts[2])+'. ':'')+$('choice').textContent))
+  speechSynthesis.speak(new SpeechSynthesisUtterance((speak==='undo'?'Placement undone. '+$('piece').textContent+'. ':speak==='full'?texts[1]+'. '+(mode==='row'?$('piece').textContent+'. '+$('pressure').textContent+(!b.used?'. '+texts[2]:''):texts[2])+'. ':'')+$('choice').textContent))
  }
  save()
 }
 function press(confirm){
  if(mode==='pump')return
  tone(confirm?450:280)
+ const undoing=confirm&&items[index]?.run===undoPlacement
  if(confirm){const a=items[index];index=0;a.run()}
  else index=(index+1)%items.length
- render(confirm?'full':true)
+ render(undoing?'undo':confirm?'full':true)
 }
 window.addEventListener('keydown',e=>{
  if(['Space','Enter','NumpadEnter'].includes(e.code)){
@@ -228,6 +264,10 @@ window.addEventListener('keydown',e=>{
   if(!e.repeat)press(e.code!=='Space')
  }
 })
+$('undo').onclick=()=>{
+ if(!canUndo())return
+ tone(380);undoPlacement();render('undo')
+}
 $('next').onclick=()=>press(false)
 $('go').onclick=()=>press(true)
 new ResizeObserver(()=>draw(b,mode,items[index]?.value)).observe($('base'))

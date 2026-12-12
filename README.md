@@ -50,3 +50,9 @@ Choose Score details at the end of a round for the breakdown. Only cleared round
 Options offers speech for choices, sound and reduced motion. Speech does not describe the complete board. This edition uses a separate local save from the previous route puzzle. Play offline by extracting the repository ZIP and opening index.html. Three.js r160 is bundled with its licence. Canvas provides a fallback without WebGL.
 
 Run `node test.cjs` to replay 6,000 generated solutions and check crossing and locking rules. Each deal starts with a legal route, with the matching pieces shuffled in batches small enough to beat the advancing water. Later rounds include an extra piece to park. The solution is only used for testing.
+
+## Undo and accessibility
+
+Cycle to **Undo placement** with Space and press Enter, or tap **Undo**. Repeat to step back through the current round. A placement that causes a spill can be undone from its result. Confirming **Run water** or leaving the round ends Undo history.
+
+See the [Benny’s Hub accessibility audit](ACCESSIBILITY-AUDIT.md) for tested behaviour, known gaps and remaining device checks.
