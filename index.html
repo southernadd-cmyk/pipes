@@ -77,10 +77,19 @@ body[data-mode=title] #menu{display:grid;gap:.4em}
  #menu div{font-size:1em;padding:.35em}
  #logo{font-size:min(15vw,9vh)}
  }
+#leader{display:none}
+body[data-mode=scores] #leader{position:absolute;inset:0;background:#061616f7;display:flex;align-items:center;justify-content:center}
+body[data-mode=scores] :is(#feed,#running,#meter,#spare){display:none}
+body[data-mode=scores] #display{grid-column:1/-1}
+table{width:94%;border-collapse:collapse;text-align:center;font:bold clamp(13px,min(2vw,3.5vh),38px) monospace;color:var(--ice)}
+caption{font:950 italic 1.6em system-ui;letter-spacing:-.04em;margin-bottom:.5em}
+th,caption,.current{color:var(--gold)}
+td,th{padding:.55em .05em;border-bottom:1px solid #385551}
+@media(max-aspect-ratio:6/5){table{font-size:min(4vw,2.8vh)}}
 </style>
 <main>
 <article><canvas id="base"></canvas><canvas id="water" aria-hidden="true"></canvas>
-<div id="splash"><div id="logo"><span>TIDE</span>WORKS</div><em>Pipe puzzle arcade</em></div></article>
+<div id="splash"><div id="logo"><span>TIDE</span>WORKS</div><em>Pipe puzzle arcade</em></div><div id="leader"><table><caption>HIGH SCORES</caption><thead><tr><th>#</th><th>Score</th><th>Cleared</th><th>Date</th></tr></thead><tbody id="ranks"></tbody></table></div></article>
 <aside>
 <header><strong>TIDEWORKS</strong></header>
 <div id="display">

@@ -92,7 +92,7 @@ const liquidShader=`
   gl_FragColor=vec4(color,1.);
  }`
 
-function tube(points,W,H,s){
+function tube(paths,W,H,s){
  if(!renderer)return
  const T=THREE
  if(scene)scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
@@ -102,6 +102,8 @@ function tube(points,W,H,s){
  const lamp=new T.DirectionalLight(0xfff5df,3)
  lamp.position.set(-3,6,5)
  scene.add(lamp,new T.HemisphereLight(0xcfffff,0x204577,1.7))
+ flow={value:clock}
+ for(const points of paths){
  const coords=points.map(([x,y])=>new T.Vector3(x,-y,0))
  const curve=new T.CurvePath()
  let prev=coords[0]
@@ -131,13 +133,13 @@ function tube(points,W,H,s){
  }
  pipe(.264,0,new T.MeshPhongMaterial({color:0x8a6b45,specular:0xffe2ae,shininess:22,bumpMap:maps.normal,bumpScale:.009}))
  pipe(.231,.14,new T.MeshPhongMaterial({color:0x16272d,specular:0xd2faff,shininess:45}))
- flow={value:clock}
  pipe(.194,.28,new T.ShaderMaterial({
   uniforms:{time:flow,len:{value:length},ripple:{value:maps.normal}},
   vertexShader:`varying vec2 v;varying vec3 n;varying vec3 pos;
    void main(){v=uv;n=normal;pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:liquidShader
  }))
+ }
  renderer.setSize(W*s,H*s,false)
  cancelAnimationFrame(frame)
  let last=-100
@@ -245,6 +247,9 @@ function draw(b,mode,selected){
   c.textAlign='center';c.textBaseline='middle';c.font='900 .37px system-ui'
   if(b.rocks.includes(i)){
    c.fillStyle='#091622';c.fillRect(-.39,-.39,.78,.78);c.fillStyle='#a2b4bc';c.fillText('×',0,0)
+  }else if(i===b.end){
+   disc(c,0,0,.44,'#acff83');disc(c,0,0,.37,'#0f2a1b')
+   c.fillStyle='#beffa5';c.font='900 .28px system-ui';c.fillText('OUT',0,0)
   }else if(i===b.start){
    inlet(c)
   }else{
@@ -256,7 +261,38 @@ function draw(b,mode,selected){
    }else if(!(i in b.tiles)){
     c.fillStyle='#59798a';c.fillRect(-.03,-.03,.06,.06)
    }
-   if(i===ahead(b)){
+   if(b.fixed?.includes(i)&&!b.wet.includes(i)){
+    const color=i===b.tank?'#61eaff':i===b.gold?'#ffcf47':'#fff'
+    c.strokeStyle=color;c.lineWidth=.038;c.strokeRect(-.442,-.442,.884,.884)
+    disc(c,0,0,.248,color);c.fillStyle='#071516'
+    c.save()
+    if(i===b.arrow){
+     c.rotate(b.only*Math.PI/2)
+     c.fill(new Path2D('M-.18 -.06H0V-.15L.19 0 0 .15V.06H-.18Z'))
+    }else{
+    if(i===b.gold){
+     c.beginPath()
+     for(let k=0;k<10;k++){
+      const a=k*Math.PI/5,r=k%2?.082:.19
+      c.lineTo(Math.sin(a)*r,-Math.cos(a)*r)
+     }
+     c.closePath();c.fill()
+    }else{
+     c.font='900 .26px system-ui';c.fillText('+2',0,0)
+    }
+
+    }
+    c.restore()
+   }
+   if(i===b.gate||i===b.gate+b.w*(b.h-1)){
+    c.save();c.globalAlpha=1
+    if(i!==b.gate)c.rotate(Math.PI)
+    c.fillStyle='#cf91ff'
+    c.fill(new Path2D('M-.34 -.48H.34L.23 -.31H-.23Z'))
+    c.fillStyle='#190929';c.fillRect(-.18,-.43,.36,.06)
+    c.restore()
+   }
+   if(i===ahead(b)&&!b.delivered){
     c.rotate(b.dir*Math.PI/2);c.fillStyle=b.done?'#ff785c':'#42fff3'
     c.fill(new Path2D('M-.48 -.15L-.28 0 -.48 .15Z'))
    }
@@ -270,9 +306,21 @@ function draw(b,mode,selected){
   const [x,y]=pts.at(-1)
   pts.push([x+[.49,0,-.49,0][b.dir],y+[0,.49,0,-.49][b.dir]])
  }
- const key=JSON.stringify([pts,w,h,still])
+ // Split a wrap at the rim so the water never cuts across the board.
+ const paths=[[pts[0]]]
+ for(let i=1;i<pts.length;i++){
+  const [x,y]=pts[i],[u,v]=pts[i-1]
+  if(Math.abs(y-v)>1){
+   const sign=Math.sign(v-y)
+   paths.at(-1).push([u,v+sign*.5])
+   paths.push([[x,y-sign*.5]])
+  }
+  paths.at(-1).push([x,y])
+ }
+ const key=JSON.stringify([paths,w,h,still])
  if(!renderer){
-  c.beginPath();c.moveTo(...pts[0])
+  for(const pts of paths){
+  c.setLineDash([]);c.beginPath();c.moveTo(...pts[0])
   for(let i=1;i<pts.length-1;i++){
    const [x,y]=pts[i],[u,v]=pts[i+1]
    c.quadraticCurveTo(x,y,(x+u)/2,(y+v)/2)
@@ -282,5 +330,6 @@ function draw(b,mode,selected){
    c.strokeStyle=col;c.lineWidth=width;c.stroke()
   }
   c.setLineDash([.04,.09,.12,.24]);c.strokeStyle='#cbffff99';c.lineWidth=.025;c.stroke()
- }else if(key!==previous){tube(pts,W,H,s);previous=key}
+  }
+ }else if(key!==previous){tube(paths,W,H,s);previous=key}
 }

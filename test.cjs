@@ -1,4 +1,4 @@
-const {level,place,advance,exit,points}=require('./logic')
+const {level,place,advance,exit,points,cleared,waste,step,open}=require('./logic')
 const assert=require('node:assert/strict')
 for(let seed=0;seed<3000;seed++){
  const {b,witness}=level(seed%3,seed)
@@ -7,7 +7,7 @@ for(let seed=0;seed<3000;seed++){
  assert(!place(b,b.start))
  for(const i of witness)assert(place(b,i))
  while(!b.done)advance(b)
- assert(b.wet.length>=b.goal)
+ assert(cleared(b),String(seed))
  assert(points(b)>=500+b.goal*100)
 }
 let b={w:4,h:4,start:4,tiles:{5:6,6:5,2:4,1:3,9:1},dir:0,wet:[],bonus:0,rocks:[]}
@@ -18,3 +18,53 @@ assert(!place(b,5))
 assert.equal(exit(1,0),-1)
 assert.equal(exit(0,0),0)
 console.log('3000 playable deals, crossings and locking passed')
+for(const round of [1,2]){
+ const {b,witness}=level(round,212)
+ for(const i of b.fixed)assert(!open(b,i))
+ for(const i of witness){
+  const before=b.wet.length,hold=b.hold
+  assert(place(b,i))
+  if(!hold&&b.used>=b.delay)assert.equal(b.wet.length-before,1)
+  if(hold)assert.equal(b.wet.length,before)
+ }
+ while(!b.done)advance(b)
+ assert.equal(b.bonus,800)
+ assert.equal(waste(b),50)
+ assert(cleared(b))
+}
+const five={w:8,h:4,start:8,tiles:{},wet:[],dir:0,bonus:0,rocks:[]}
+for(let i=9;i<=13;i++){five.tiles[i]=6;five.wet.push(i)}
+five.wet.push(8)
+for(let i=0;i<5;i++)advance(five)
+assert.equal(five.bonus,3750)
+for(let seed=0;seed<1000;seed++){
+ const {b,witness}=level(2,seed)
+ assert(!open(b,b.end))
+ assert.equal(step(b,b.gate,3),b.gate+45)
+ assert.equal(step(b,b.gate+45,1),b.gate)
+ const reverse={...b,dir:(b.only+2)%4,wet:[step(b,b.arrow,b.only)]}
+ advance(reverse)
+ assert.equal(reverse.leak,b.arrow)
+ for(const i of witness){
+  const n=b.wet.length,paused=b.hold>0
+  place(b,i)
+  assert.equal(b.wet.length-n,paused||b.used<3?0:1)
+ }
+ while(!b.done)advance(b)
+ assert(b.delivered&&cleared(b))
+ assert(!cleared({...b,delivered:false}))
+ assert(!cleared({...b,wet:b.wet.slice(0,10)}))
+}
+console.log('Constant single flow, reservoir, wrap, one-way and outlet checks passed')
+for(let i=0;i<3000;i++){
+ const stage=3+i%100
+ const {b,witness}=level(stage,i)
+ for(const j of witness){
+  const n=b.wet.length,paused=b.hold>0
+  assert(place(b,j))
+  assert.equal(b.wet.length-n,paused||b.used<b.delay?0:1)
+ }
+ while(!b.done)advance(b)
+ assert(cleared(b))
+}
+console.log('3000 extended deals passed through round 103')
