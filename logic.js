@@ -12,10 +12,10 @@ function exit(piece,d){
  if(!p?.includes(entry))return -1
  return piece===6?d:compass.indexOf(p.replace(entry,''))
 }
-function level(round,seed){
+function level(round,seed,legacy=false){
  const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
  const pick=a=>a[Math.floor(random()*a.length)]
- const b={w:5+round,h:round?5:4,goal:[5,8,11][round],delay:5-round,
+ const b={w:legacy?5+round:7+round,h:legacy?(round?5:4):(round===2?6:5),goal:[5,8,11][round],delay:5-round,
   tiles:{},rocks:[],deck:[],used:0,wet:[],dir:0,penalty:0,bonus:0}
  b.start=b.w*(1+Math.floor(random()*(b.h-2)))
  // Construct a legal route, then scramble small batches within the head start.

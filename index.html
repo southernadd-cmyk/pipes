@@ -2,66 +2,97 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tideworks • Switch Pipes</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 40% 35%,#113947,#05131f 78%);color:#efffff;font:600 clamp(16px,2.4vh,28px) system-ui;height:100dvh;display:flex;flex-direction:column;padding:2vh 3vw;gap:2vh}
-header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:1em}
-header{letter-spacing:.09em;text-transform:uppercase}strong{font-size:1.45em;font-weight:950;font-style:italic}strong span,b{color:#59ede5}
-main{display:flex;min-height:0;flex:1;gap:3vw}article{position:relative;flex:1;min-width:0}
+*{box-sizing:border-box}
+:root{--gold:#ffd15e;--ice:#8bffed;--black:#071315;--rim:#627377;--steel:linear-gradient(115deg,#44565b,#26363d 40%,#18252a 80%,#304146)}
+body{margin:0;background:#03090b;color:#fff7db;font:650 clamp(15px,min(1.5vw,2.55vh),34px)/1.22 system-ui;overflow:hidden}
+main{display:grid;grid-template-columns:1fr clamp(30vw,47vh,39vw);height:100dvh;padding:.65vmin;gap:.7vmin;background:repeating-linear-gradient(0deg,#ffffff05 0 1px,transparent 1px 3px),var(--steel)}
+article,aside{position:relative;min-width:0;min-height:0}
+article{background:radial-gradient(#263638,#071114 78%);border:.5vmin solid #10191c;box-shadow:inset 0 0 2vmin black,0 1px 1px #a5aca6;overflow:hidden}
 article canvas{position:absolute;width:100%;height:100%;inset:0}
-aside{width:26%;display:flex;flex-direction:column;justify-content:center;gap:1.8vh}
-small{color:#9fc4cf;letter-spacing:.1em;text-transform:uppercase;font-weight:800}
-h1,p{margin:0}h1{font-size:1.55em;line-height:1.1}p{line-height:1.35;color:#c4e0e6}
-section{border-bottom:2px solid #315160;padding:.4em 0}
-#choice{background:#ffe37b;color:#142231;border-radius:12px;padding:.6em;font-size:1.24em;font-weight:900}
-button{background:#153544;border:2px solid #456875;border-radius:12px;flex:1;color:white;font:inherit;padding:.55em;cursor:pointer}
-button:active{background:#276470}kbd{color:#6dfaf1;margin-right:.6em;font:bold 1em system-ui}
-
-aside{width:31%;gap:1.4vh}
-#rack{display:flex;align-items:center;gap:2%;height:min(12vh,7vw)}
-#rack canvas{width:17%;aspect-ratio:1;background:#315368;border-radius:10%;border:2px solid #5c7d8a}
-#rack canvas:first-child{width:24%;background:#be902d;border:3px solid #ffe379}
-#help{font-size:.92em;min-height:4.2em}
-#choice{font-size:1.12em}
-#zone{color:#ffca73}
-section{gap:.3em}
-@media(max-aspect-ratio:11/10){
-body{font-size:clamp(14px,3.7vw,21px);gap:1vh;padding:1vh 3vw}
-main{flex-direction:column;gap:1vh}
-aside{width:100%;display:grid;grid-template-columns:1fr 1.25fr;gap:1vh}
-#rack{height:auto;width:min(40vw,23vh)}
-p,#choice,section{grid-column:span 2}
-h1{font-size:1.12em}
-#help{min-height:2.7em}
-kbd{display:block}header{font-size:.78em}
-small{font-size:.78em}
-}
-@media(max-height:550px) and (orientation:landscape){
-body{font-size:3.25vh}aside{width:34%}#rack{height:12vh}#rack canvas:first-child{width:20%}
-}
-body{background:linear-gradient(105deg,#1b292c,#091217 60%,#111d22);color:#fff9e9}
-header{border-bottom:1px solid #617278;padding-bottom:1vh;text-shadow:0 2px 2px black}
-strong{font-style:normal;letter-spacing:.04em}
-strong span,b{color:#82e7db}
-#score{color:#ffce82;font-variant-numeric:tabular-nums}
-article{background:radial-gradient(ellipse,#243237,#080e11);border:3px solid #46585d;border-radius:14px;box-shadow:inset 0 4px 13px black,0 1px 1px #829399,0 5px 15px #0006}
-main{gap:2vw}
-#rack canvas{background:linear-gradient(#495a60,#192b31);border:2px solid #869295;box-shadow:inset 0 2px 7px #0009,0 2px 2px #0008}
-#rack canvas:first-child{background:#be892e;border-color:#ffe379}
-button{border:1px solid #6f8389;box-shadow:inset 0 1px 1px #fff4,0 4px 0 #03080b;background:linear-gradient(#37494e,#19282e);border-radius:9px}
-button:active{transform:translateY(2px);box-shadow:inset 0 3px 7px #0009}
-#choice{background:linear-gradient(#ffe693,#ffc34c);border:1px solid #fff1b2;border-radius:8px;box-shadow:0 3px 0 #8f551d}
-#help{color:#d1dfe0}
-#zone{letter-spacing:.15em}
-#distance{background:linear-gradient(90deg,#175551 var(--progress),#0c171c var(--progress));padding:.25em .45em;border-radius:5px;box-shadow:inset 0 1px 3px #000a}
-@media(min-aspect-ratio:11/10){aside{width:33%;padding:0 .6vw}h1{font-size:1.7em}#rack{height:min(12vh,8vw)}}
+aside{background:repeating-linear-gradient(0deg,#ffffff04 0 1px,transparent 1px 3px),var(--steel);box-shadow:inset 1px 1px 2px #859397,inset -2px -2px 3px #030809;display:flex;flex-direction:column;justify-content:space-between;padding:1.6vh 1.35vw;gap:.7vh}
+header,section,footer,#rack,#labels{display:flex;align-items:center;justify-content:space-between;gap:.45em}
+header:before,header:after{content:'';width:.72em;height:.72em;border-radius:100%;background:linear-gradient(125deg,#d6ddd6,#596566 42%,#0c1517 43% 56%,#87908c 57%,#394449);box-shadow:0 0 0 2px #101619}
+strong,#logo{font:1000 italic 1.9em/.98 system-ui;letter-spacing:-.065em;color:var(--gold);text-shadow:0 .07em #995421,0 .14em #0b1012}
+#display{background:repeating-linear-gradient(0deg,#061314 0 2px,#0c1d1a 2px 4px);border:solid .22em #0b1011;box-shadow:0 1px 1px #859397,inset 0 0 1em #000;padding:.52em .6em;color:var(--ice);text-shadow:0 0 .45em #13d7bb66;font: bold 1.06em/1.25 monospace;text-transform:uppercase}
+#score{color:var(--gold);font-size:1.24em}
+#meter{display:flex;gap:4px;margin:.45em 0;height:.65em}
+#meter i{background:#243d3b;flex:1;border:1px solid #42605b}
+#meter .lit{background:var(--ice);box-shadow:0 0 7px #40ffdf77}
+#pressure{color:var(--gold)}
+#labels,small{font-size:.82em;font-weight:900;letter-spacing:.1em;text-transform:uppercase}
+#labels{margin:0 0 .4em;color:var(--gold)}
+#labels span{color:#d7e3df}
+#rack{padding:.42em;background:#0a1317;box-shadow:inset 0 3px 6px #000,0 2px #617279;gap:1%}
+#rack canvas{width:17.5%;height:auto;background:linear-gradient(#48585e,#233238);border:2px solid #69797d;border-radius:6%}
+#rack canvas:first-child{width:25%;background:#a77427;border:3px solid var(--gold);box-shadow:0 0 10px #ffbf3244}
+#brief{flex:1;display:flex;flex-direction:column;justify-content:center;gap:.35em}
+small{color:var(--gold)}
+h1,p{margin:0}h1{font-size:1.52em;line-height:1.05}p{color:#e1eae8;line-height:1.3;font-weight:580}
+#choice{background:linear-gradient(100deg,#ffe188,#ffbd38);color:#181b18;padding:.48em .55em;font-size:1.26em;font-weight:950;box-shadow:0 3px #89521d;border-left:.6em solid #171e21}
+#choice:before{content:'▶︎ ';font-size:.8em}
+button{flex:1;background:linear-gradient(#45575c,#233338);border:2px solid #77878b;box-shadow:0 4px #080f11,inset 0 1px #abc0c2;color:#fff;font:inherit;padding:.48em .1em;border-radius:.35em;cursor:pointer}
+button:active{transform:translateY(2px)}
+kbd{display:block;color:var(--ice);font:900 .85em system-ui;letter-spacing:.08em}
+#go kbd{color:var(--gold)}
+#splash,#menu{display:none}
+body[data-mode=title] #splash{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#0003,#021012dc 40% 59%,#0003);text-align:center}
+#logo{font-size:min(10.2vw,15vh);transform:rotate(-5deg);-webkit-text-stroke:.014em #48270b;filter:drop-shadow(0 .07em .04em #000)}
+#logo span{color:#cdfff7;text-shadow:0 .07em #26867e,0 .14em #092327}
+#splash em{margin-top:2em;text-transform:uppercase;letter-spacing:.24em;font-size:1em;text-shadow:0 2px 3px #000}
+body[data-mode=title] #feed,body[data-mode=title] #running,body[data-mode=title] #meter,body[data-mode=title] #choice{display:none}
+body[data-mode=title] #menu{display:grid;gap:.4em}
+#menu div{font-size:1.2em;padding:.55em;background:#142126;border-left:.4em solid #536164}
+#menu .active{background:var(--gold);color:#141c1c;border-color:#fff0b7}
+#menu .active:before{content:'▶︎ '}
+#spare{font-size:.77em;color:#dfece7;margin-top:.4em}
+@media(min-aspect-ratio:2/1){body{font-size:2.3vh}#rack{max-width:53vh}aside{padding:1vh 1vw}}
+@media(min-aspect-ratio:6/5) and (max-height:560px){
+ body{font-size:clamp(12px,3.12vh,16px)}
+ main{grid-template-columns:1fr 36vw}
+ header,#spare{display:none}
+ aside{padding:1vh 1vw;gap:.5vh}
+ #display{font-size:.91em;padding:.24em .45em}
+ #meter{margin:.23em 0}
+ #rack{max-width:56vh;padding:.23em}
+ h1{display:inline;font-size:1.12em}small{margin-right:.45em}
+ #choice,button{padding:.28em}
+ #menu div{padding:.3em}
+ #labels{margin-bottom:.15em}
+ }
+@media(max-aspect-ratio:6/5){
+ body{font-size:clamp(13px,min(3.65vw,2.15vh),25px)}
+ main{grid-template-columns:1fr;grid-template-rows:1fr auto}
+ aside{display:grid;grid-template-columns:1fr 1fr;gap:.65vh 2vw;padding:1vh 2vw}
+ header,#spare{display:none}
+ #display{font-size:.85em;padding:.36em}
+ #score{font-size:1em}
+ #running{flex-wrap:wrap;gap:.15em}
+ #labels{font-size:.75em}#labels span{display:none}
+ #rack{padding:.18em;max-width:32vh}
+ #brief,#choice,#menu,footer{grid-column:1/-1}
+ #brief{display:block}h1{display:inline;font-size:1.09em}small{margin-right:.6em}p{margin-top:.25em}
+ #choice{font-size:1.08em;padding:.35em}
+ kbd{display:inline;margin-right:.6em}
+ body[data-mode=title] #display{grid-column:1/-1}
+ #menu div{font-size:1em;padding:.35em}
+ #logo{font-size:min(15vw,9vh)}
+ }
 </style>
-<header><strong><span>≋</span> Tideworks</strong><div id="stage"></div><div id="score"></div></header>
-<main><article><canvas id="base"></canvas><canvas id="water" aria-hidden="true"></canvas></article>
+<main>
+<article><canvas id="base"></canvas><canvas id="water" aria-hidden="true"></canvas>
+<div id="splash"><div id="logo"><span>TIDE</span>WORKS</div><em>Pipe puzzle arcade</em></div></article>
 <aside>
-<small id="zone"></small><h1 id="task"></h1>
-<div id="rack"><canvas width="128" height="128" id="q0"></canvas><canvas width="128" height="128" id="q1"></canvas><canvas width="128" height="128" id="q2"></canvas><canvas width="128" height="128" id="q3"></canvas><canvas width="128" height="128" id="q4"></canvas></div>
-<b id="piece"></b>
-<section><span id="distance"></span><b id="pressure"></b></section>
-<p id="help"></p>
-<div id="choice" role="status"></div></aside></main>
+<header><strong>TIDEWORKS</strong></header>
+<div id="display">
+<section><span id="stage"></span><span id="score"></span></section>
+<div id="meter"></div>
+<section id="running"><span id="distance"></span><span id="pressure"></span></section>
+<div id="spare"></div>
+</div>
+<div id="feed"><div id="labels"><b id="piece"></b><span>Next →</span></div>
+<div id="rack"><canvas width="128" height="128" id="q0"></canvas><canvas width="128" height="128" id="q1"></canvas><canvas width="128" height="128" id="q2"></canvas><canvas width="128" height="128" id="q3"></canvas><canvas width="128" height="128" id="q4"></canvas></div></div>
+<div id="brief"><div><small id="zone"></small><h1 id="task"></h1></div><p id="help"></p></div>
+<div id="menu"></div><div id="choice" role="status"></div>
 <footer><button id="next"><kbd>SPACE</kbd>Next choice</button><button id="go"><kbd>ENTER</kbd>Confirm</button></footer>
+</aside></main>
 <script src="logic.js"></script><script src="three.min.js"></script><script src="view.js"></script><script src="game.js"></script></html>

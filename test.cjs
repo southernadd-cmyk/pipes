@@ -2,6 +2,8 @@ const {level,place,advance,exit,points}=require('./logic')
 const assert=require('node:assert/strict')
 for(let seed=0;seed<3000;seed++){
  const {b,witness}=level(seed%3,seed)
+ assert.equal(b.w,7+seed%3)
+ assert.equal(b.h,seed%3===2?6:5)
  assert(!place(b,b.start))
  for(const i of witness)assert(place(b,i))
  while(!b.done)advance(b)

@@ -15,8 +15,8 @@ function start(){
  seed=Math.floor(Math.random()*4294967296)
  round=score=0;spare=true;deal()
 }
-function deal(){
- b=level(round,seed+round*7919).b
+function deal(legacy=false){
+ b=level(round,seed+round*7919,legacy).b
  selectRow()
 }
 function selectRow(){
@@ -92,7 +92,7 @@ function actions(){
   add('Run water now',pump)
  }else if(mode==='result'){
   if(b.wet.length>=b.goal&&round<2)add('Next round',()=>{round++;deal()})
-  else if(b.wet.length<b.goal&&spare)add('Use spare · Retry',()=>{spare=false;deal()})
+  else if(b.wet.length<b.goal&&spare)add('Use spare · Retry',()=>{spare=false;deal(b.w===5+round)})
   else add('Play again',start)
   add('Main menu',()=>{mode='title';round=score=0;b=null})
  }
@@ -101,7 +101,7 @@ function actions(){
 function copy(){
  const n=b.wet.length,win=n>=b.goal
  switch(mode){
- case 'title':return ['Three rounds','Feed the flow','Build from the orange arrow. Use the gold piece first, then the next four in order. Space for instructions.']
+ case 'title':return ['Three rounds','Feed the flow','Keep the water moving through three boards. Fill more pipes for a higher score.']
  case 'rules':return ['1 / 2 · Build','Pick a row, then a tile','Space cycles. Enter selects. Pieces cannot rotate. Build ahead or park a piece anywhere. Replacing a dry pipe costs 50.']
  case 'rules2':return ['2 / 2 · Flow','Beat the spill','Water moves one pipe per placement after the head start. Reach the target before it spills. Crosses go straight both ways. One retry per game.']
  case 'options':return ['Settings','Options','Space cycles through settings. Enter changes the selected option.']
@@ -123,13 +123,25 @@ function copy(){
  'Each placement moves water one pipe. A gap or wrong opening causes a spill.']
 }
 function render(speak=true){
+ document.body.dataset.mode=mode
  if(!b)b=level(0,477).b
  items=actions()
  const action=items[index],texts=copy()
  ;['zone','task','help'].forEach((id,i)=>$(id).textContent=texts[i])
  $('stage').textContent='Round '+(round+1)+'/3'
  $('score').textContent=mode==='title'?'Best '+best:(score+(mode==='result'?0:points(b)))+' pts'
- $('distance').style.setProperty('--progress',Math.min(100,100*b.wet.length/b.goal)+'%')
+ $('meter').replaceChildren(...Array.from({length:b.goal},(_,i)=>{
+  const segment=document.createElement('i')
+  if(i<b.wet.length)segment.className='lit'
+  return segment
+ }))
+ $('spare').textContent=spare?'◆ Spare available':'◇ Spare used'
+ $('menu').replaceChildren(...items.map((a,i)=>{
+  const line=document.createElement('div')
+  line.textContent=a.label
+  if(i===index)line.className='active'
+  return line
+ }))
  $('distance').textContent='Flow '+b.wet.length+' / '+b.goal
  $('pressure').textContent=b.done?'Stopped':b.used<b.delay?'Starts in '+(b.delay-b.used)+(b.delay-b.used===1?' tile':' tiles'):'1 per tile'
  $('choice').textContent=action?.label||'Flowing…'
@@ -160,6 +172,6 @@ window.addEventListener('keydown',e=>{
 })
 $('next').onclick=()=>press(false)
 $('go').onclick=()=>press(true)
-window.onresize=()=>render(false)
+new ResizeObserver(()=>draw(b,mode,items[index]?.value)).observe($('base'))
 if(mode==='pump')pump()
 else render('full')

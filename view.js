@@ -219,6 +219,24 @@ function draw(b,mode,selected){
  c.translate(canvas.width/2,canvas.height/2);c.scale(s*r,s*r)
  const xy=i=>[i%b.w-(b.w-1)/2,Math.floor(i/b.w)-(b.h-1)/2]
  const yellow='#ffe379'
+ // Use spare vertical space for column numbers and recessed guide rails.
+ if(H-b.h>.58&&mode!=='title'){
+  for(const side of [-1,1]){
+   c.save()
+   c.translate(0,side*(b.h/2+.145))
+   c.fillStyle=gradient(c,[0,-.13,0,.13],['#0b1418','#27383d','#0d171a'])
+   c.fillRect(-b.w/2,-.13,b.w,.26)
+   for(let x=0;x<b.w;x++){
+    const lit=mode==='cell'&&selected%b.w===x
+    const u=x-(b.w-1)/2
+    c.fillStyle=lit?yellow:'#aec4c5'
+    c.textAlign='center';c.textBaseline='middle';c.font='900 .19px monospace'
+    c.fillText(x+1,u,0)
+    for(const sign of [-1,1])c.fillRect(u+sign*.17,-.013,sign*.22,.026)
+   }
+   c.restore()
+  }
+ }
  for(let i=0;i<b.w*b.h;i++){
   c.save();c.translate(...xy(i))
   const row=mode==='row'&&Math.floor(i/b.w)===selected
