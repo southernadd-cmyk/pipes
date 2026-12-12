@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tideworks • Switch Pipes</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 40% 35%,#113947,#05131f 78%);color:#efffff;font:600 clamp(16px,2.4vh,28px) system-ui;height:100dvh;display:flex;flex-direction:column;padding:2vh 3vw;gap:2vh}
+header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:1em}
+header{letter-spacing:.09em;text-transform:uppercase}strong{font-size:1.45em;font-weight:950;font-style:italic}strong span,b{color:#59ede5}
+main{display:flex;min-height:0;flex:1;gap:3vw}article{position:relative;flex:1;min-width:0}
+canvas{position:absolute;width:100%;height:100%;inset:0}
+aside{width:26%;display:flex;flex-direction:column;justify-content:center;gap:1.8vh}
+small{color:#9fc4cf;letter-spacing:.1em;text-transform:uppercase;font-weight:800}
+h1,p{margin:0}h1{font-size:1.55em;line-height:1.1}p{line-height:1.35;color:#c4e0e6}
+section{border-bottom:2px solid #315160;padding:.4em 0}
+#choice{background:#ffe37b;color:#142231;border-radius:12px;padding:.6em;font-size:1.24em;font-weight:900}
+button{background:#153544;border:2px solid #456875;border-radius:12px;flex:1;color:white;font:inherit;padding:.55em;cursor:pointer}
+button:active{background:#276470}kbd{color:#6dfaf1;margin-right:.6em;font:bold 1em system-ui}
+@media(max-aspect-ratio:1/1){body{font-size:clamp(14px,3.8vw,22px)}main{flex-direction:column}aside{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:1vh}aside small{display:none}p,#choice{grid-column:span 2}h1{grid-column:span 2;font-size:1.2em}kbd{display:block}header{font-size:.8em}}
+</style>
+<header><strong><span>≋</span> Tideworks</strong><div id="stage"></div></header>
+<main><article><canvas id="base"></canvas><canvas id="water" aria-hidden="true"></canvas></article>
+<aside><small id="zone"></small><h1 id="task"></h1><p id="help"></p>
+<section>Moves <b id="moves"></b></section><section>Rings <b id="rings"></b></section>
+<small>Selected action</small><div id="choice" role="status"></div></aside></main>
+<footer><button id="next"><kbd>SPACE</kbd>Next choice</button><button id="go"><kbd>ENTER</kbd>Confirm</button></footer>
+<script src="logic.js"></script><script src="three.min.js"></script><script src="view.js"></script><script src="game.js"></script></html>
