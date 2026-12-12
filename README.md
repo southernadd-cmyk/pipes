@@ -99,3 +99,7 @@ Tap a title choice directly or select the highlighted action in the choice bar. 
 Open Options on the title screen or through Pause. Select a setting with the switches or tap it directly. The panel shows speech, voice, graphics, motion, Auto Scan, scan speed, sound effects, Reset progress and Back.
 
 **Reset progress** asks before erasing the current run, Undo history, tutorial completion and local scores. Select **Back to options** to cancel. Reloading before confirmation also cancels. Your speech, scan, sound, graphics and motion preferences stay unchanged.
+
+### Finding special tiles
+
+During row selection, choose **Inspect board → Special tiles**. Choose the inlet and outlet, fixed pipes, portals or obstacles. Only groups present on this board appear. Obstacles are listed in board order, up to five per group. Back returns to the group you chose. Inspecting a tile leaves the queue and water unchanged.
