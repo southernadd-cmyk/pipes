@@ -83,3 +83,7 @@ Select **Pause** while choosing a row. Continue returns to the same board. Optio
 ### Graphics quality
 
 In Options, select **Graphics** to cycle through Use Hub setting, High, Standard and Low. The selection is saved locally. High and Standard keep the original water resolution up to twice the CSS dimensions. Low caps the water layer at 921,600 pixels while keeping the controls, pipe artwork and scan highlight sharp. The resolution changes immediately. If you hear “full change next launch”, antialiasing will update when the game next opens. The static fallback works without WebGL.
+
+### Tablet close-up
+
+When both screen dimensions are at least 600 CSS pixels, choosing a column or inspecting a tile shows a 96-pixel close-up beside the choice. White corners mark the tile on the board. The close-up shows the proposed pipe during placement and the existing tile during inspection. Read the row, column and Wet indicator below the choice. Moving the highlight never places a pipe.
