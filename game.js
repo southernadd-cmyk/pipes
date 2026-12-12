@@ -10,7 +10,7 @@ try{
 }catch{}
 still=stored.still??matchMedia('(prefers-reduced-motion: reduce)').matches
 let mode=run?.mode||'title',b=run?.b,round=run?.round||0,score=run?.score||0
-let seed=run?.seed,spare=run?.spare??true,index=-1,row,items=[],audio
+let seed=run?.seed,spare=run?.spare??true,index=-1,row,items=[]
 // Keep a round-local stack. Each snapshot precedes both placement and flow.
 let undoStack=run?.undoStack||[]
 function canUndo(){
@@ -117,7 +117,7 @@ let targetSpoken=!!run?.targetSpoken
 function save(){
  try{
   localStorage.tideworksArcade=JSON.stringify({sound,best,still,scores,trained,
-   run:{b,undoStack,round,score,seed,spare,runId,targetSpoken,mode:inspectionModes.includes(mode)?'row':trainingModes.includes(mode)||mode==='manual'?helpFrom:mode==='scores'?scoreReturn:mode==='cell'?'row':mode==='options'?returnMode:mode}})
+   run:{b,undoStack,round,score,seed,spare,runId,targetSpoken,mode:mode==='exitConfirm'?exitReturn:mode==='restartConfirm'?'pause':inspectionModes.includes(mode)?'row':trainingModes.includes(mode)||mode==='manual'?helpFrom:mode==='scores'?scoreReturn:mode==='cell'?'row':mode==='options'?returnMode:mode}})
  }catch{}
 }
 let returnMode='row'
@@ -135,13 +135,50 @@ function deal(legacy=false,classic=false){
 function selectRow(){
  mode='row'
 }
+SafeAudio.setEnabled(sound)
 function tone(freq){
- if(!sound||!window.AudioContext)return
- audio??=new AudioContext()
- const t=audio.currentTime,o=audio.createOscillator(),g=audio.createGain()
- o.frequency.value=freq;g.gain.setValueAtTime(.085,t);g.gain.exponentialRampToValueAtTime(.001,t+.19)
- o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)
+ if(!sound)return
+ const cue=freq===118?'lose':freq===780?'win':freq===280?'hover':freq===450?'select':'score'
+ SafeAudio.play(cue,.32)
 }
+let helpCall=null
+function clearHelp(){
+ if(!helpCall)return
+ clearTimeout(helpCall.timer)
+ helpCall=null
+ NarbeCommunicationSpeech.stop()
+ speech.cancel()
+ controller.setInputHeld(false)
+}
+function requestHelp(){
+ clearHelp()
+ const call=helpCall={}
+ const message='I need help, please! I need help, please!'
+ controller.setInputHeld(true)
+ $('help').textContent='Asking for help aloud…'
+ const finish=result=>{
+  if(helpCall!==call)return
+  clearTimeout(call.timer)
+  helpCall=null
+  $('help').textContent=['end','ended'].includes(result?.reason)?
+   'Help request spoken. Select again to repeat.':'Speech could not be confirmed. Check your speaker.'
+  if(!pressed)controller.setInputHeld(false)
+ }
+ call.timer=setTimeout(()=>finish(null),12000)
+ try{
+  const ticket=NarbeCommunicationSpeech.help(()=>speech.speak(message,{force:true}),message)
+  Promise.resolve(ticket?.finished).then(finish,()=>finish(null))
+ }catch{finish(null)}
+}
+function returnToTitle(){
+ mode='title';round=score=0;b=null;undoStack=[];spare=true
+}
+function exitToHub(){
+ // The Hub accepts only this public navigation signal. No game data is sent.
+ window.parent.postMessage({action:'focusBackButton'},'*')
+ mode=exitReturn
+}
+let exitReturn='title'
 function finish(){
  mode='result'
  if(cleared(b)){score+=points(b);bank()}
@@ -227,6 +264,7 @@ function actions(){
  const list=[]
  const add=(label,run,value,id)=>list.push({label,run,value,
   id:id??(value!=null?mode+'-'+value:label.split(' · ')[0])})
+ const exitOption=()=>{if(parent!==window)add('Exit game…',()=>{exitReturn=mode;mode='exitConfirm'})}
  const options=()=>add('Options',()=>{returnMode=mode;mode='options'})
  if(inspectionModes.includes(mode)){
   inspectActions(add)
@@ -250,6 +288,20 @@ function actions(){
   add('How to play',()=>{helpFrom='title';beginPractice()})
   add('High scores',showScores)
   options()
+  exitOption()
+ }else if(mode==='pause'){
+  add('Continue',selectRow)
+  add('I Need Help',requestHelp)
+  options()
+  add('Restart game…',()=>mode='restartConfirm')
+  add('Main menu…',()=>mode='quit')
+  exitOption()
+ }else if(mode==='restartConfirm'){
+  add('Back',()=>mode='pause')
+  add('Restart from round 1',start)
+ }else if(mode==='exitConfirm'){
+  add('Back',()=>mode=exitReturn)
+  add('Exit to Hub',exitToHub)
  }else if(mode==='options'){
   add('Back',()=>mode=returnMode)
   const prefs=scan.getSettings()
@@ -257,12 +309,12 @@ function actions(){
   add('Voice · '+speech.getVoiceDisplayName(speech.getCurrentVoice()),()=>speech.cycleVoice())
   add('Auto Scan · '+(prefs.autoScan?'On — One switch':'Off — Two switches'),()=>scan.toggleAutoScan())
   add('Scan speed · '+prefs.scanInterval/1000+' s',()=>scan.cycleScanSpeed())
-  add('Sound · '+(sound?'On':'Off'),()=>sound=!sound)
+  add('Sound · '+(sound?'On':'Off'),()=>{sound=!sound;SafeAudio.setEnabled(sound)})
   add('Motion · '+(still?'Off':'On'),()=>still=!still)
-  if(returnMode==='row')add('End game…',()=>mode='quit')
+
  }else if(mode==='quit'){
-  add('Keep playing',selectRow)
-  add('End game',()=>{mode='title';round=score=0;b=null;undoStack=[]})
+  add('Back to pause',()=>mode='pause')
+  add('End game',returnToTitle)
  }else if(mode==='row'||mode==='cell'){
   for(let y=0;y<b.h;y++){
    const cells=Array.from({length:b.w},(_,x)=>y*b.w+x).filter(i=>open(b,i))
@@ -282,11 +334,11 @@ function actions(){
   if(canUndo())add('Undo placement',undoPlacement)
   if(mode==='cell')add('Back to rows',selectRow)
   else{
+   add('Pause',()=>mode='pause')
    add('Inspect board',()=>mode='inspect')
    if(b.tank!=null)add('Board guide',()=>mode='guide')
    if(b.used)add('Run water…',()=>mode='check')
    add('How to play',()=>{helpFrom='row';lesson=0;mode='manual'})
-   options()
   }
  }else if(mode==='check'){
   add('Keep building',selectRow)
@@ -298,7 +350,7 @@ function actions(){
   if(canUndo())add('Undo placement',undoPlacement)
   add('Score details',()=>mode='tally')
   add('High scores',showScores)
-  add('Main menu',()=>{mode='title';round=score=0;b=null;undoStack=[]})
+  add('Main menu',returnToTitle)
  }
  return list
 }
@@ -320,12 +372,15 @@ function copy(){
  case 'title':return trained?['Endless arcade','Feed the flow','Keep the water moving. Play as many rounds as you like.']:
   ['Welcome','Connect the pipes',scan.getSettings().autoScan?'Wait for How to play and tap Enter for guided practice. Start game skips practice.':'Tap Space to highlight How to play, then Enter to practise. Start game skips practice.']
  case 'options':return ['Settings','Options','Select Auto Scan for one switch. Scan speed runs from 1 to 5 seconds.']
+ case 'pause':return ['Paused','Game paused',items[index]?.run===requestHelp?'Ask for help aloud twice, even if speech is off. This does not send a message.':'Choose Continue to resume. Options changes speech, scanning and sound without leaving this game.']
+ case 'exitConfirm':return ['Exit game','Return to Hub?','Your game is saved on this device. Select Back to stay.']
+ case 'restartConfirm':return ['Restart','Start over?','Restarting clears your current game and Undo history. Your high scores stay saved.']
  case 'quit':return ['End this run?','Return to menu?','Your current game will end. Your best score stays saved.']
  case 'check':return ['Final flush','Run water now?',b.end!=null?'Meet the target and reach OUT. No retry or undo after this.':'Running water ends building and clears Undo. Unused pipes cost 50 each.']
  case 'pump':return ['Final flush','Water running','Watch how far the water gets.']
  case 'result':return [win?'+'+points(b)+' points':spare&&b.end==null?'One spare available':'Run ended',
   win?'Round clear!':b.end!=null||!spare?'Game over':'Pipe burst!',
-  win?n+' filled. Bonuses +'+(b.bonus+Math.max(0,n-b.goal)*50)+'. Unused −'+waste(b)+'. '+'Next target '+goalFor(round+1)+'.':
+  win?n+' filled. Bonuses +'+(b.bonus+Math.max(0,n-b.goal)*50)+'. Unused −'+waste(b)+'. ':
   b.end!=null?(b.delivered?'Reached OUT too early. ':'Missed OUT. ')+n+' of '+b.goal+' filled. Both goals are required.':
   'Flow stopped at '+n+' of '+b.goal+'. '+(spare?'Retry the same deal.':'Best '+best+'.')]
  }
@@ -333,7 +388,7 @@ function copy(){
  if(a.label==='Inspect board')return ['Inspection','Read the board','Check the water, queue or any tile without placing a pipe.']
  if(a.label==='Board guide')return ['Help','Special pipes','Confirm to review the symbols and rules.']
  if(a.label==='Run water…')return ['Finish early','Run water','Let the water flow through your layout without placing more pipes.']
- if(a.label==='Options')return ['Settings','Options','Adjust speech, sound or motion, or end this game.']
+ if(a.label==='Pause')return ['Pause','Game controls','Resume, request help, adjust settings or leave the game.']
  return [mode==='row'?'Choose row':'Choose column',b.end!=null?'Fill '+b.goal+' → OUT':win?'Target met!': 'Fill '+b.goal+' pipes',
  b.hold?'Reservoir +300. Water pauses for '+b.hold+' more placement'+(b.hold===1?'':'s')+'.':
  b.end!=null?'Violet edges link. Follow the white arrow. Reach OUT after '+b.goal+' or lose the run.':
@@ -427,6 +482,8 @@ function refresh(){
  controller.setItems(items)
 }
 function activate(item){
+ if(item.run===requestHelp){requestHelp();return}
+ clearHelp()
  const from=mode,oldPage=page,oldLesson=lesson
  const undoing=item.run===undoPlacement
  tone(undoing?380:450)
@@ -439,7 +496,7 @@ function activate(item){
   save()
   return
  }
- const back=item.label.startsWith('Back')||item.label.startsWith('Keep')
+ const back=item.label==='Continue'||item.label.startsWith('Back')||item.label.startsWith('Keep')
  if(!back&&mode!==from)parentFocus.set(from,item.id)
  const restore=back?parentFocus.get(mode)??null:null
  openScreen(restore,undoing?'Placement undone':'')
@@ -447,14 +504,16 @@ function activate(item){
 function releaseInput(){
  clearTimeout(reverseTimer)
  pressed=null
- controller.setInputHeld(false)
+ if(!helpCall)controller.setInputHeld(false)
 }
 function cancelInput(){
+ clearHelp()
  releaseInput()
  scan.resetInputState()
 }
 function reverse(){
  if(pressed?.key!=='Space'||pressed.brake)return
+ clearHelp()
  pressed.reversed=true
  controller.step(-1)
  reverseTimer=setTimeout(reverse,scan.getScanInterval())
@@ -477,14 +536,14 @@ function up(e){
  if(mode==='pump')return
  if(brake){controller.brakeRelease();return}
  if(e.code==='Space'){
-  if(!reversed){tone(280);controller.step(1)}
+  if(!reversed){clearHelp();tone(280);controller.step(1)}
  }else controller.select()
 }
 function pointer(action){
  if(mode==='pump'||pressed)return
  if(action==='undo'){if(canUndo())activate({run:undoPlacement,label:'Undo placement',id:'undo'})}
  else if(action==='go')controller.select()
- else if(!controller.brakePress())controller.step(1)
+ else if(!controller.brakePress()){clearHelp();controller.step(1)}
  else controller.brakeRelease()
 }
 if(!b)b=level(0,477).b
