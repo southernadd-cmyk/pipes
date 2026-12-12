@@ -298,8 +298,9 @@ function actions(){
  }else if(mode==='tally'){
   add('Back to result',()=>mode='result')
  }else if(mode==='title'){
-  add('Start game',start)
+  if(trained)add('Start game',start)
   add('How to play',()=>{helpFrom='title';beginPractice()})
+  if(!trained)add('Start game',start)
   add('High scores',showScores)
   options()
   exitOption()

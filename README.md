@@ -68,7 +68,7 @@ See the [Benny’s Hub accessibility audit](ACCESSIBILITY-AUDIT.md) for tested b
 
 ## Learning the controls
 
-Choose **How to play** on the title screen for an untimed practice board. Follow the dashed square from the inlet through one straight and two bends. Choosing a wrong tile gives a hint and another try. Practice water advances immediately so each connection is visible. Choose **Instructions** for the ten-page reference or **Leave practice** to return.
+How to play is the first choice until you complete practice. Start game then moves to the top. Choose **How to play** on the title screen for an untimed practice board. Follow the dashed square from the inlet through one straight and two bends. Choosing a wrong tile gives a hint and another try. Practice water advances immediately so each connection is visible. Choose **Instructions** for the ten-page reference or **Leave practice** to return.
 
 During a game, cycle past the rows to **How to play**. You can read the instructions or practise without changing your real queue, water, Undo history, scores or spare. Reloading during practice returns to the underlying screen. Each new board announces its target once with speech enabled. The number stays visible throughout.
 

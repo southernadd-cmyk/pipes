@@ -33,6 +33,7 @@ with sync_playwright() as driver:
     page.keyboard.down('Space')
     assert evaluate('index===-1')
     page.keyboard.up('Space')
+    assert evaluate("items[index].label==='How to play'")
     select('Options')
     select('Sound')
     assert page.locator('#choice').text_content().startswith('Sound')

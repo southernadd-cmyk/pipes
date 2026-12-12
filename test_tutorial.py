@@ -39,6 +39,7 @@ with sync_playwright() as pw:
         choose('Next page')
     assert ev("lesson===9")
     choose('Back')
+    assert ev("items[0].label==='Start game'")
     choose('Start game')
     ev("()=>{round=2;seed=44;deal();openScreen()}")
     for cell in ev('level(2,seed+round*7919).witness.slice(0,3)'):
