@@ -117,7 +117,7 @@ let targetSpoken=!!run?.targetSpoken
 function save(){
  try{
   localStorage.tideworksArcade=JSON.stringify({sound,best,still,scores,trained,
-   run:{b,undoStack,round,score,seed,spare,runId,targetSpoken,mode:trainingModes.includes(mode)||mode==='manual'?helpFrom:mode==='scores'?scoreReturn:mode==='cell'?'row':mode==='options'?returnMode:mode}})
+   run:{b,undoStack,round,score,seed,spare,runId,targetSpoken,mode:inspectionModes.includes(mode)?'row':trainingModes.includes(mode)||mode==='manual'?helpFrom:mode==='scores'?scoreReturn:mode==='cell'?'row':mode==='options'?returnMode:mode}})
  }catch{}
 }
 let returnMode='row'
@@ -157,12 +157,80 @@ function pump(){
  openScreen()
  if(mode==='pump')setTimeout(pump,still?100:340)
 }
+// Board inspection has no execution path to place(), advance() or bank().
+const directions=['right','down','left','up']
+const inspectionModes=['inspect','survey','readCell','readSpecial','readDetail']
+let inspectRow=0,detail=null,detailParent='inspect'
+function coordinates(i){
+ return 'Row '+(1+Math.floor(i/b.w))+', column '+(1+i%b.w)
+}
+function describeCell(i){
+ if(i<0)return 'Board edge. Water would spill.'
+ const parts=[coordinates(i)]
+ if(i===b.start)parts.push('Inlet facing right')
+ else if(i===b.end)parts.push('Outlet')
+ else if(b.rocks.includes(i))parts.push('Blocked')
+ else{
+  if(i===b.tank)parts.push('Reservoir')
+  if(i===b.gold)parts.push('Bonus pipe')
+  if(i===b.arrow)parts.push('One way '+directions[b.only])
+  if(b.gate!=null&&(i===b.gate||i===b.gate+(b.h-1)*b.w))
+   parts.push(i===b.gate?'Top link to bottom':'Bottom link to top')
+  if(i in b.tiles){
+   parts.push(names[b.tiles[i]].replace(' + ',' and '))
+   parts.push(b.wet.includes(i)?'Wet':b.fixed?.includes(i)?'Fixed':'Replaceable')
+  }else parts.push('Empty')
+ }
+ if(i===ahead(b))parts.push('Next flow from '+directions[opposite(b.dir)])
+ return parts.join('. ')+'.'
+}
+function flowReport(){
+ const head=b.wet.at(-1)??b.start,j=ahead(b)
+ const status=b.hold?'Pause for '+b.hold+' placements.':b.used<b.delay?'Starts in '+(b.delay-b.used)+' placements.':'Flowing.'
+ return b.wet.length+' filled. '+status+' '+coordinates(head)+', facing '+directions[b.dir]+'. '+describeCell(j)
+}
+function inspectActions(add){
+ const read=(title,text,cell=null)=>()=>{
+  detail={title,text,cell};detailParent=mode;mode='readDetail'
+ }
+ if(mode==='inspect'){
+  add('Water position',read('Water position',flowReport(),ahead(b)))
+  add('Pipe queue',read('Pipe queue',b.deck.slice(b.used,b.used+5).map((p,k)=>(k?'Next '+k:'Now')+', '+names[p].replace(' + ',' and ')).join('. ')))
+  add('Inspect rows',()=>mode='survey')
+  add('Special tiles',()=>mode='readSpecial')
+  add('Round summary',read('Round '+(round+1),b.w+' columns, '+b.h+' rows. '+b.wet.length+' of '+b.goal+' filled. '+(b.end!=null?'Finish at OUT. No retry.':spare?'One spare left.':'Spare used.')))
+  add('Back to game',selectRow)
+ }else if(mode==='survey'){
+  for(let i=0;i<b.h;i++)add('Row '+(i+1),()=>{inspectRow=i;mode='readCell'},i)
+  add('Back',()=>mode='inspect')
+ }else if(mode==='readDetail'){
+  add('Back',()=>mode=detailParent)
+  add('Repeat',()=>{})
+  add('Return to game',selectRow)
+ }else{
+  const cells=mode==='readCell'?Array.from({length:b.w},(_,x)=>inspectRow*b.w+x):
+   [...new Set([b.start,b.end,b.tank,b.gold,b.arrow,b.gate,b.gate==null?null:b.gate+b.w*(b.h-1),...b.rocks].filter(i=>i!=null))]
+  for(const i of cells)add(mode==='readCell'?'Column '+(i%b.w+1):coordinates(i),read('Tile details',describeCell(i),i),i)
+  add('Back',()=>mode=mode==='readCell'?'survey':'inspect')
+ }
+}
+function inspectCopy(){
+ const selected=items[index]
+ if(mode==='readDetail')return ['Inspection',detail.title,detail.text]
+ if(mode==='survey')return ['Inspection','Choose a row','Every column is included, even if its pipe is locked.']
+ if(mode==='inspect')return ['Inspection','Read the board','Choose what to inspect. Water stays still. Return to the game when ready.']
+ return ['Inspection',mode==='readCell'?'Row '+(inspectRow+1):'Special tiles',
+  selected?.value!=null?describeCell(selected.value):'Choose a tile to hear its details again.']
+}
+
 function actions(){
  const list=[]
  const add=(label,run,value,id)=>list.push({label,run,value,
   id:id??(value!=null?mode+'-'+value:label.split(' · ')[0])})
  const options=()=>add('Options',()=>{returnMode=mode;mode='options'})
- if(trainingModes.includes(mode)){
+ if(inspectionModes.includes(mode)){
+  inspectActions(add)
+ }else if(trainingModes.includes(mode)){
   practiceActions(add)
  }else if(mode==='manual'){
   if(lesson<lessons.length-1)add('Next page',()=>lesson++)
@@ -214,6 +282,7 @@ function actions(){
   if(canUndo())add('Undo placement',undoPlacement)
   if(mode==='cell')add('Back to rows',selectRow)
   else{
+   add('Inspect board',()=>mode='inspect')
    if(b.tank!=null)add('Board guide',()=>mode='guide')
    if(b.used)add('Run water…',()=>mode='check')
    add('How to play',()=>{helpFrom='row';lesson=0;mode='manual'})
@@ -236,6 +305,7 @@ function actions(){
 function copy(){
  const n=b.wet.length,win=cleared(b)
  if(items[index]?.run===undoPlacement)return ['Undo','Take back one pipe','Restore the previous piece, water position and score. Confirm to undo.']
+ if(inspectionModes.includes(mode))return inspectCopy()
  if(trainingModes.includes(mode))return trainingCopy()
  if(mode==='manual')return ['Page '+(lesson+1)+' / '+lessons.length,...lessons[lesson]]
  switch(mode){
@@ -260,6 +330,7 @@ function copy(){
   'Flow stopped at '+n+' of '+b.goal+'. '+(spare?'Retry the same deal.':'Best '+best+'.')]
  }
  const a=items[index]||{}
+ if(a.label==='Inspect board')return ['Inspection','Read the board','Check the water, queue or any tile without placing a pipe.']
  if(a.label==='Board guide')return ['Help','Special pipes','Confirm to review the symbols and rules.']
  if(a.label==='Run water…')return ['Finish early','Run water','Let the water flow through your layout without placing more pipes.']
  if(a.label==='Options')return ['Settings','Options','Adjust speech, sound or motion, or end this game.']
@@ -322,6 +393,8 @@ const HOLD_MS=650
 let controller,pressed=null,reverseTimer,braking=false
 const parentFocus=new Map()
 function spoken(item){
+ if((mode==='readCell'||mode==='readSpecial')&&item.value!=null)return describeCell(item.value)
+ if(mode==='readDetail'&&item.label==='Repeat')return 'Repeat details'
  if(mode==='scores'&&item.label.startsWith('Read rank'))return copy()[2]
  if(mode==='cell'&&item.value!=null)return names[b.deck[b.used]]+'. '+item.label
  return item.label
@@ -358,6 +431,7 @@ function activate(item){
  const undoing=item.run===undoPlacement
  tone(undoing?380:450)
  item.run()
+ if(mode==='readDetail'&&item.label==='Repeat'){controller.announceCurrent(detail.text);return}
  if(mode==='pump'||from==='check'&&mode==='result')return
  if(mode===from&&page===oldPage&&lesson===oldLesson&&!undoing){
   refresh()
@@ -436,8 +510,10 @@ window.addEventListener('keyup',up)
 for(const id of ['next','go','undo'])$(id).onclick=()=>pointer(id)
 function drawCurrent(){
  const training=trainingModes.includes(mode)
- const display=mode==='practiceRow'?'row':mode==='practiceCell'?'cell':mode
- draw(training?demo:b,display,items[index]?.value,training?trainingCells[demo.used]:null)
+ const display=mode==='survey'?'row':mode==='practiceRow'?'row':mode==='practiceCell'?'cell':mode
+ const marker=training?trainingCells[demo.used]:mode==='readDetail'?detail.cell:
+  mode==='readCell'||mode==='readSpecial'?items[index]?.value:null
+ draw(training?demo:b,display,items[index]?.value,marker)
 }
 new ResizeObserver(drawCurrent).observe($('base'))
 if(mode==='pump')pump()

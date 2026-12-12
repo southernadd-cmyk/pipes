@@ -69,3 +69,7 @@ See the [Benny’s Hub accessibility audit](ACCESSIBILITY-AUDIT.md) for tested b
 Choose **How to play** on the title screen for an untimed practice board. Follow the dashed square from the inlet through one straight and two bends. Choosing a wrong tile gives a hint and another try. Practice water advances immediately so each connection is visible. Choose **Instructions** for the ten-page reference or **Leave practice** to return.
 
 During a game, cycle past the rows to **How to play**. You can read the instructions or practise without changing your real queue, water, Undo history, scores or spare. Reloading during practice returns to the underlying screen. Each new board announces its target once with speech enabled. The number stays visible throughout.
+
+## Inspecting a board
+
+During row selection choose **Inspect board**. Read the flow position and next cell, hear the five-piece queue, check the round target, review special tiles or browse every row and column. The selection marker identifies the inspected tile. Select a tile for details, then choose Repeat, Back or Return to game. Inspection does not change the board. Turn on Speech in Options to hear the descriptions.
