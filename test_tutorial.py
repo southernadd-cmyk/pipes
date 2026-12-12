@@ -65,7 +65,17 @@ with sync_playwright() as pw:
     assert ev("detail.text.includes('Next 4')")
     choose('Back')
     choose('Special tiles')
-    assert ev("items.filter(i=>i.value!=null).length>=10")
+    assert ev("mode==='specialGroups' && items.length<=6")
+    choose('Fixed pipes')
+    assert ev("mode==='readSpecial' && items.length===b.fixed.length+1")
+    choose('Row')
+    assert ev("detail.text.includes('Fixed') || detail.text.includes('Wet')")
+    choose('Back')
+    choose('Back')
+    assert ev("items[index].label==='Fixed pipes'")
+    choose('Portals')
+    assert ev("items.length===3")
+    choose('Back')
     assert ev("describeCell(b.arrow).includes('One way') && describeCell(b.end).includes('Outlet')")
     choose('Back')
     choose('Inspect rows')
@@ -79,5 +89,25 @@ with sync_playwright() as pw:
     choose('Back')
     choose('Back to game')
     assert ev('JSON.stringify([b,score,undoStack])')==before
+    # Compare both levels of the menu against generated board data.
+    assert ev("""()=>{
+      for(let stage=0;stage<100;stage++){
+        for(let seed=1;seed<=10;seed++){
+          const board=level(stage,seed).b
+          const snapshot=JSON.stringify(board)
+          const groups=specialGroups(board)
+          if(groups.length>5||groups.some(([,cells])=>!cells.length||cells.length>5))return false
+          const actual=new Set(groups.flatMap(([,cells])=>cells))
+          const expected=new Set([board.start,board.end,board.tank,board.gold,board.arrow,...board.rocks].filter(i=>i!=null))
+          if(board.gate!=null){
+            expected.add(board.gate)
+            expected.add(board.gate+board.w*(board.h-1))
+          }
+          if(actual.size!==expected.size||[...expected].some(i=>!actual.has(i)))return false
+          if(JSON.stringify(board)!==snapshot)return false
+        }
+      }
+      return true
+    }""")
     assert not errors,errors
     browser.close()

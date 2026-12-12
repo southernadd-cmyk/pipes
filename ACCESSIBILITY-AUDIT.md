@@ -51,3 +51,5 @@ The Enter-only results suite (test_results.py) covers a spill, retry cancellatio
 Chromium pointer checks cover direct title actions, guided practice, a blocked inlet, touch placement, Undo, mouse capture outside Brake, a full restart interval and touch brake toggling. Physical touchscreen, switch and eye-gaze checks remain outstanding.
 
 The settings suite checks menu order, visible graphics explanations, controls at eight viewport sizes, Enter-only reset, cancellation, reload and retained scanning and graphics settings. Erasure tests use disposable browser profiles.
+
+Special tiles now has at most five groups plus Back. Each group has at most five tiles plus Back. Enter-only tests cover fixed pipes, portals, details and focus restoration. A separate check compares the menus with 1,000 generated boards and checks that grouping leaves the board unchanged.

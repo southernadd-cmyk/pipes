@@ -211,7 +211,7 @@ function pump(){
 }
 // Board inspection has no execution path to place(), advance() or bank().
 const directions=['right','down','left','up']
-const inspectionModes=['inspect','survey','readCell','readSpecial','readDetail']
+const inspectionModes=['inspect','survey','readCell','specialGroups','readSpecial','readDetail']
 let inspectRow=0,detail=null,detailParent='inspect'
 function coordinates(i){
  return 'Row '+(1+Math.floor(i/b.w))+', column '+(1+i%b.w)
@@ -241,6 +241,21 @@ function flowReport(){
  const status=b.hold?'Pause for '+b.hold+' placements.':b.used<b.delay?'Starts in '+(b.delay-b.used)+' placements.':'Flowing.'
  return b.wet.length+' filled. '+status+' '+coordinates(head)+', facing '+directions[b.dir]+'. '+describeCell(j)
 }
+// Keep every group short even when late boards contain ten obstacles.
+let specialGroup
+function specialGroups(board){
+ const {start,end,gate,w,h,rocks,fixed=[]}=board
+ const groups=[['Inlet and outlet', [start,end].filter(i=>i!=null)]]
+ if(end==null)groups[0][0]='Inlet'
+ if(fixed.length)groups.push(['Fixed pipes',fixed])
+ if(gate!=null)groups.push(['Portals',[gate,gate+w*(h-1)]])
+ const blocked=[...rocks].sort((a,b)=>a-b)
+ for(let i=0;i<blocked.length;i+=5){
+  const range=blocked.length>5?' '+(i+1)+' to '+Math.min(i+5,blocked.length):''
+  groups.push(['Obstacles'+range,blocked.slice(i,i+5)])
+ }
+ return groups
+}
 function inspectActions(add){
  const read=(title,text,cell=null)=>()=>{
   detail={title,text,cell};detailParent=mode;mode='readDetail'
@@ -249,9 +264,14 @@ function inspectActions(add){
   add('Water position',read('Water position',flowReport(),ahead(b)))
   add('Pipe queue',read('Pipe queue',b.deck.slice(b.used,b.used+5).map((p,k)=>(k?'Next '+k:'Now')+', '+names[p].replace(' + ',' and ')).join('. ')))
   add('Inspect rows',()=>mode='survey')
-  add('Special tiles',()=>mode='readSpecial')
+  add('Special tiles',()=>mode='specialGroups')
   add('Round summary',read('Round '+(round+1),b.w+' columns, '+b.h+' rows. '+b.wet.length+' of '+b.goal+' filled. '+(b.end!=null?'Finish at OUT. No retry.':spare?'One spare left.':'Spare used.')))
   add('Back to game',selectRow)
+ }else if(mode==='specialGroups'){
+  for(const [label,cells] of specialGroups(b)){
+   add(label,()=>{specialGroup={label,cells};mode='readSpecial'})
+  }
+  add('Back',()=>mode='inspect')
  }else if(mode==='survey'){
   for(let i=0;i<b.h;i++)add('Row '+(i+1),()=>{inspectRow=i;mode='readCell'},i)
   add('Back',()=>mode='inspect')
@@ -261,17 +281,18 @@ function inspectActions(add){
   add('Return to game',selectRow)
  }else{
   const cells=mode==='readCell'?Array.from({length:b.w},(_,x)=>inspectRow*b.w+x):
-   [...new Set([b.start,b.end,b.tank,b.gold,b.arrow,b.gate,b.gate==null?null:b.gate+b.w*(b.h-1),...b.rocks].filter(i=>i!=null))]
+   specialGroup.cells
   for(const i of cells)add(mode==='readCell'?'Column '+(i%b.w+1):coordinates(i),read('Tile details',describeCell(i),i),i)
-  add('Back',()=>mode=mode==='readCell'?'survey':'inspect')
+  add('Back',()=>mode=mode==='readCell'?'survey':'specialGroups')
  }
 }
 function inspectCopy(){
  const selected=items[index]
  if(mode==='readDetail')return ['Inspection',detail.title,detail.text]
+ if(mode==='specialGroups')return ['Inspection','Special tiles','Choose a group. Fixed pipes include reservoirs, bonus pipes and one-way pipes when present.']
  if(mode==='survey')return ['Inspection','Choose a row','Every column is included, even if its pipe is locked.']
  if(mode==='inspect')return ['Inspection','Read the board','Choose what to inspect. Water stays still. Return to the game when ready.']
- return ['Inspection',mode==='readCell'?'Row '+(inspectRow+1):'Special tiles',
+ return ['Inspection',mode==='readCell'?'Row '+(inspectRow+1):specialGroup.label,
   selected?.value!=null?describeCell(selected.value):'Choose a tile to hear its details again.']
 }
 
@@ -461,7 +482,7 @@ function paint(){
  $('spare').textContent=training?'Practice only':board.end!=null?'OUT · No retry':spare?'◆ Spare available':'◇ Spare used'
  const panel=$('panel')
  const host=mode==='title'?$('menu'):panel
- const showPanel=['options','pause','resetConfirm','restartConfirm','exitConfirm','quit','resultConfirm','check'].includes(mode)
+ const showPanel=['inspect','specialGroups','options','pause','resetConfirm','restartConfirm','exitConfirm','quit','resultConfirm','check'].includes(mode)
  panel.hidden=!showPanel
  if(showPanel||mode==='title'){
   // Keep each button mounted while Auto Scan moves the highlight.
