@@ -55,10 +55,69 @@ function scoreboard(){
   cell.colSpan=4;cell.textContent='Clear a round to set a score.'
  }
 }
+// A training board is disposable. Keep the live deal, undo and scores untouched.
+const lessons=[
+ ['Switches','Two switches: tap Space to move, Enter to choose. Hold Space to go back. The blank step lets you rest.'],
+ ['One switch','Enable Auto Scan in Options. Wait for the highlight and tap Enter. If parked, press Enter once to start scanning.'],
+ ['Read the queue','Place the gold piece first. The next four follow left to right. You cannot rotate a piece. Park spare shapes on unused tiles.'],
+ ['Connect openings','Water leaves the orange arrow. Match both openings. An elbow turns water. A cross carries it straight along either axis.'],
+ ['Build ahead','Select a row and then a column. Gold previews the pipe. Use Undo to take back placements. Wet pipes and marked pipes lock.'],
+ ['Water pressure','The countdown counts placements. Once water starts, each placement advances one section. Take as long as you like to scan.'],
+ ['Finish a board','Fill the target before spilling. Run water commits the layout and clears Undo. A gap or a mismatched opening stops flow.'],
+ ['Special pipes','Blue +2 holds water for two placements. Gold stars earn 500. Follow white arrows. Violet openings join opposite edges.'],
+ ['Delivery','Every third board requires OUT after the target. Arrive early or spill and the run ends. Other boards share one retry.'],
+ ['High scores','Bank 100 per section and 50 extra beyond target. A double crossing adds 250. Replaced and unused pieces cost 50 each.']
+]
+const trainingCells=[5,6,10]
+const trainingModes=['practiceRow','practiceCell','practiceMiss','practiceDone']
+let demo,practiceRow,lesson=0,helpFrom='title',trained=!!stored.trained
+function beginPractice(){
+ demo={w:4,h:3,start:4,dir:0,wet:[],rocks:[],tiles:{},goal:3,delay:1,
+       used:0,deck:[0,4,2,0,1,6,3,5],bonus:0,penalty:0}
+ mode='practiceRow'
+}
+function practiceActions(add){
+ const target=trainingCells[demo.used]
+ if(mode==='practiceDone'){
+  add(helpFrom==='title'?'Start game':'Return to board',()=>helpFrom==='title'?start():selectRow())
+  add('Practise again',beginPractice)
+ }else if(mode==='practiceMiss'){
+  add('Try again',()=>mode='practiceRow')
+ }else if(mode==='practiceRow'){
+  for(let y=0;y<3;y++)add('Row '+(y+1),()=>{
+   practiceRow=y
+   mode=y===Math.floor(target/4)?'practiceCell':'practiceMiss'
+  },y)
+ }else{
+  for(let x=0;x<4;x++){
+   const cell=practiceRow*4+x
+   if(open(demo,cell))add('Place · Col '+(x+1),()=>{
+    if(cell!==target){mode='practiceMiss';return}
+    place(demo,cell)
+    if(demo.used===3){mode='practiceDone';trained=true}
+    else mode='practiceRow'
+   },cell)
+  }
+  add('Back to rows',()=>mode='practiceRow')
+ }
+ add('Instructions',()=>{lesson=0;mode='manual'})
+ add('Leave practice',()=>mode=helpFrom)
+}
+function trainingCopy(){
+ if(mode==='practiceDone')return ['Practice clear','Three pipes filled!','You joined a straight and two bends. In a real game, build ahead before the countdown ends.']
+ const target=trainingCells[demo.used]
+ return ['Practice '+(demo.used+1)+'/3',mode==='practiceCell'?'Choose column '+(target%4+1):'Choose row '+(Math.floor(target/4)+1),
+  mode==='practiceMiss'?'Try the marked square. You can try as often as you like. Nothing has been lost.':
+  ['Start beside the orange arrow. Fit the horizontal pipe in row 2, column 2.',
+   'Water comes from the left. Turn it down with the elbow in row 2, column 3.',
+   'Water now enters from above. Turn it right in row 3, column 3.'][demo.used]]
+}
+
+let targetSpoken=!!run?.targetSpoken
 function save(){
  try{
-  localStorage.tideworksArcade=JSON.stringify({sound,best,still,scores,
-   run:{b,undoStack,round,score,seed,spare,runId,mode:mode==='scores'?scoreReturn:mode==='cell'?'row':mode==='options'?returnMode:mode}})
+  localStorage.tideworksArcade=JSON.stringify({sound,best,still,scores,trained,
+   run:{b,undoStack,round,score,seed,spare,runId,targetSpoken,mode:trainingModes.includes(mode)||mode==='manual'?helpFrom:mode==='scores'?scoreReturn:mode==='cell'?'row':mode==='options'?returnMode:mode}})
  }catch{}
 }
 let returnMode='row'
@@ -68,6 +127,7 @@ function start(){
  round=score=0;spare=true;deal()
 }
 function deal(legacy=false,classic=false){
+ targetSpoken=false
  undoStack=[]
  b=level(round,seed+round*7919,legacy,classic).b
  selectRow()
@@ -102,7 +162,14 @@ function actions(){
  const add=(label,run,value,id)=>list.push({label,run,value,
   id:id??(value!=null?mode+'-'+value:label.split(' · ')[0])})
  const options=()=>add('Options',()=>{returnMode=mode;mode='options'})
- if(mode==='scores'){
+ if(trainingModes.includes(mode)){
+  practiceActions(add)
+ }else if(mode==='manual'){
+  if(lesson<lessons.length-1)add('Next page',()=>lesson++)
+  if(lesson>0)add('Previous page',()=>lesson--)
+  add('Guided practice',beginPractice)
+  add('Back',()=>mode=helpFrom)
+ }else if(mode==='scores'){
   add('Back',()=>mode=scoreReturn)
   if(scores.length>5)add(page?'Ranks 1–5':'Ranks 6–10',()=>page=1-page)
   scores.slice(page*5,page*5+5).forEach((entry,i)=>add('Read rank '+(page*5+i+1),()=>{}))
@@ -112,15 +179,9 @@ function actions(){
   add('Back to result',()=>mode='result')
  }else if(mode==='title'){
   add('Start game',start)
-  add('How to play',()=>mode='rules')
+  add('How to play',()=>{helpFrom='title';beginPractice()})
   add('High scores',showScores)
   options()
- }else if(mode==='rules'){
-  add('Next · Water',()=>mode='rules2')
-  add('Back',()=>mode='title')
- }else if(mode==='rules2'){
-  add('Start game',start)
-  add('Back',()=>mode='title')
  }else if(mode==='options'){
   add('Back',()=>mode=returnMode)
   const prefs=scan.getSettings()
@@ -155,6 +216,7 @@ function actions(){
   else{
    if(b.tank!=null)add('Board guide',()=>mode='guide')
    if(b.used)add('Run water…',()=>mode='check')
+   add('How to play',()=>{helpFrom='row';lesson=0;mode='manual'})
    options()
   }
  }else if(mode==='check'){
@@ -174,6 +236,8 @@ function actions(){
 function copy(){
  const n=b.wet.length,win=cleared(b)
  if(items[index]?.run===undoPlacement)return ['Undo','Take back one pipe','Restore the previous piece, water position and score. Confirm to undo.']
+ if(trainingModes.includes(mode))return trainingCopy()
+ if(mode==='manual')return ['Page '+(lesson+1)+' / '+lessons.length,...lessons[lesson]]
  switch(mode){
  case 'scores':{
   const rank=index-1-Number(scores.length>5)+5*page
@@ -183,12 +247,11 @@ function copy(){
  case 'guide':return ['Fixed pipes','Board guide',b.gate!=null?'Violet ports link top and bottom. Follow the white arrow. Blue +2 pauses flow. Gold star adds 500.'+(b.end!=null?' Fill '+b.goal+' then reach OUT.':''):'Blue +2 holds water for two placements and adds 300 points. Gold star adds 500. Neither pipe can move.']
  case 'tally':return ['Score details',win?'Banked '+points(b):'No points banked',
   'Flow '+n*100+' · Extra '+Math.max(0,n-b.goal)*50+' · Specials '+b.bonus+' · Clear '+(win?500:0)+' · Replaced −'+b.penalty+' · Unused −'+waste(b)]
- case 'title':return ['Endless arcade','Feed the flow','Clear a board to bank your score. Keep going for as many rounds as you like.']
- case 'rules':return ['1 / 2 · Build','Pick a row, then a tile','Space cycles. Enter selects. Pieces cannot rotate. Build ahead or park a piece anywhere. Replacing a dry pipe costs 50.']
- case 'rules2':return ['2 / 2 · Flow','Beat the spill','Reach the target before a spill. Crosses go straight both ways. One section per placement. Boards marked OUT require delivery and have no retry.']
+ case 'title':return trained?['Endless arcade','Feed the flow','Keep the water moving. Play as many rounds as you like.']:
+  ['Welcome','Connect the pipes',scan.getSettings().autoScan?'Wait for How to play and tap Enter for guided practice. Start game skips practice.':'Tap Space to highlight How to play, then Enter to practise. Start game skips practice.']
  case 'options':return ['Settings','Options','Select Auto Scan for one switch. Scan speed runs from 1 to 5 seconds.']
  case 'quit':return ['End this run?','Return to menu?','Your current game will end. Your best score stays saved.']
- case 'check':return ['Final flush','Run water now?',b.end!=null?'Fill '+b.goal+' and reach OUT. No retry or undo after this.':'Running water ends building and clears Undo. Unused pipes cost 50 each.']
+ case 'check':return ['Final flush','Run water now?',b.end!=null?'Meet the target and reach OUT. No retry or undo after this.':'Running water ends building and clears Undo. Unused pipes cost 50 each.']
  case 'pump':return ['Final flush','Water running','Watch how far the water gets.']
  case 'result':return [win?'+'+points(b)+' points':spare&&b.end==null?'One spare available':'Run ended',
   win?'Round clear!':b.end!=null||!spare?'Game over':'Pipe burst!',
@@ -215,27 +278,29 @@ function paint(){
  document.body.dataset.mode=mode
  if(!b)b=level(0,477).b
  const action=items[index],texts=copy()
+ const training=trainingModes.includes(mode)
+ const board=training?demo:b
  $('undo').hidden=!['row','cell','result'].includes(mode)
  $('undo').disabled=!canUndo()
  $('undo').classList.toggle('selected',action?.run===undoPlacement)
  ;['zone','task','help'].forEach((id,i)=>$(id).textContent=texts[i])
  if(mode==='scores')scoreboard()
- $('stage').textContent=mode==='scores'?'Top 10':'Round '+(round+1)
- $('score').textContent=['title','scores'].includes(mode)?'Best '+best:(score+(b.done?0:points(b)))+' pts'
- $('meter').replaceChildren(...Array.from({length:b.goal},(_,i)=>{
+ $('stage').textContent=training?'Training':mode==='scores'?'Top 10':'Round '+(round+1)
+ $('score').textContent=training?'No score':['title','scores'].includes(mode)?'Best '+best:(score+(board.done?0:points(b)))+' pts'
+ $('meter').replaceChildren(...Array.from({length:board.goal},(_,i)=>{
   const segment=document.createElement('i')
-  if(i<b.wet.length)segment.className='lit'
+  if(i<board.wet.length)segment.className='lit'
   return segment
  }))
- $('spare').textContent=b.end!=null?'OUT · No retry':spare?'◆ Spare available':'◇ Spare used'
+ $('spare').textContent=training?'Practice only':board.end!=null?'OUT · No retry':spare?'◆ Spare available':'◇ Spare used'
  $('menu').replaceChildren(...items.map((a,i)=>{
   const line=document.createElement('div')
   line.textContent=a.label
   if(i===index)line.className='active'
   return line
  }))
- $('distance').textContent='Flow '+b.wet.length+' / '+b.goal
- $('pressure').textContent=b.done?'Stopped':b.hold?'Pause '+b.hold:b.used<b.delay?'Starts in '+(b.delay-b.used)+(b.delay-b.used===1?' tile':' tiles'):'1 per tile'
+ $('distance').textContent='Flow '+board.wet.length+' / '+board.goal
+ $('pressure').textContent=board.done?'Stopped':board.hold?'Pause '+board.hold:board.used<board.delay?'Starts in '+(board.delay-board.used)+(board.delay-board.used===1?' tile':' tiles'):'1 per tile'
  const auto=scan.getSettings().autoScan
  const paused=document.body.classList.contains('parked')
  const hint=paused?'Enter to start scanning':auto?'Scanning…':'Space to scan'
@@ -244,12 +309,12 @@ function paint(){
  $('goText').textContent=paused?'Resume':'Confirm'
  $('titleHint').textContent=hint
  $('stepMode').textContent=auto?'One switch':'Two switches'
- $('piece').textContent='Now · '+names[b.deck[b.used]]
+ $('piece').textContent='Now · '+names[board.deck[board.used]]
  for(let i=0;i<5;i++){
-  const p=b.deck[b.used+i]
+  const p=board.deck[board.used+i]
   preview('q'+i,p);$('q'+i).ariaLabel=(i?'Next '+i:'Current')+' '+names[p]
  }
- draw(b,mode,action?.value)
+ drawCurrent()
 }
 
 // Stationary choices share one controller. Only a confirmed flush owns the clock.
@@ -270,8 +335,11 @@ function openScreen(restoreId=null,notice=''){
   if(controller.getState().suspended)controller.setSuspended(false)
   controller.open(items,{restoreId,startParked:restoreId===null})
   if(restoreId===null||notice){
+   const first=mode==='row'&&!targetSpoken&&speech.getSettings().ttsEnabled
+   if(first)targetSpoken=true
    const intro=mode==='row'?
-    [$('task').textContent,$('piece').textContent,$('pressure').textContent,!b.used?$('help').textContent:'']:
+    [first?'Fill '+b.goal+' pipes'+(b.end!=null?' then reach OUT':''):'',$('piece').textContent,$('pressure').textContent]:
+    mode==='cell'?['Row '+(row+1)+'. Choose column']:
     [$('task').textContent,$('help').textContent]
    if(controller.getState().parked)intro.push('Parked. Press Enter to start scanning')
    else if(mode==='title')intro.push(scan.getSettings().autoScan?'One switch. Enter selects.':'Space scans. Enter selects.')
@@ -286,12 +354,12 @@ function refresh(){
  controller.setItems(items)
 }
 function activate(item){
- const from=mode,oldPage=page
+ const from=mode,oldPage=page,oldLesson=lesson
  const undoing=item.run===undoPlacement
  tone(undoing?380:450)
  item.run()
  if(mode==='pump'||from==='check'&&mode==='result')return
- if(mode===from&&page===oldPage&&!undoing){
+ if(mode===from&&page===oldPage&&lesson===oldLesson&&!undoing){
   refresh()
   controller.announceCurrent()
   save()
@@ -366,6 +434,11 @@ window.addEventListener('narbe-input-cancelled',cancelInput)
 window.addEventListener('keydown',down)
 window.addEventListener('keyup',up)
 for(const id of ['next','go','undo'])$(id).onclick=()=>pointer(id)
-new ResizeObserver(()=>draw(b,mode,items[index]?.value)).observe($('base'))
+function drawCurrent(){
+ const training=trainingModes.includes(mode)
+ const display=mode==='practiceRow'?'row':mode==='practiceCell'?'cell':mode
+ draw(training?demo:b,display,items[index]?.value,training?trainingCells[demo.used]:null)
+}
+new ResizeObserver(drawCurrent).observe($('base'))
 if(mode==='pump')pump()
 else openScreen()
