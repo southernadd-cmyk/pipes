@@ -1,9 +1,9 @@
 const $=id=>document.getElementById(id)
 const ctx=$('base').getContext('2d')
 let renderer,scene,camera,flow,clock=0,frame,still=false
+const graphics=NarbeGraphics.openGame('tideworks')
 try{
- renderer=new THREE.WebGLRenderer({canvas:$('water'),alpha:true,antialias:true})
- renderer.setPixelRatio(Math.min(2,devicePixelRatio))
+ renderer=new THREE.WebGLRenderer(graphics.rendererOptions({canvas:$('water'),alpha:true,antialias:true}))
 }catch(e){renderer=null}
 // Tileable multi-scale height field. RG stores surface slopes, B stores depth.
 function materialMaps(){
@@ -140,6 +140,7 @@ function tube(paths,W,H,s){
   fragmentShader:liquidShader
  }))
  }
+ renderer.setPixelRatio(graphics.pixelRatio(Math.min(2,devicePixelRatio),W*s,H*s))
  renderer.setSize(W*s,H*s,false)
  cancelAnimationFrame(frame)
  let last=-100
@@ -327,7 +328,7 @@ function draw(b,mode,selected,target=null){
   }
   paths.at(-1).push([x,y])
  }
- const key=JSON.stringify([paths,w,h,still])
+ const key=JSON.stringify([paths,w,h,still,graphics.get().mode])
  if(!renderer){
   for(const pts of paths){
   c.setLineDash([]);c.beginPath();c.moveTo(...pts[0])

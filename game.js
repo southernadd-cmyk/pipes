@@ -311,6 +311,7 @@ function actions(){
   add('Scan speed · '+prefs.scanInterval/1000+' s',()=>scan.cycleScanSpeed())
   add('Sound · '+(sound?'On':'Off'),()=>{sound=!sound;SafeAudio.setEnabled(sound)})
   add('Motion · '+(still?'Off':'On'),()=>still=!still)
+  add('Graphics · '+(graphics.get().choice==='hub'?'Hub ':'')+NarbeGraphics.title(graphics.get().mode),()=>graphics.cycle(),null,'graphics')
 
  }else if(mode==='quit'){
   add('Back to pause',()=>mode='pause')
@@ -371,7 +372,8 @@ function copy(){
   'Flow '+n*100+' · Extra '+Math.max(0,n-b.goal)*50+' · Specials '+b.bonus+' · Clear '+(win?500:0)+' · Replaced −'+b.penalty+' · Unused −'+waste(b)]
  case 'title':return trained?['Endless arcade','Feed the flow','Keep the water moving. Play as many rounds as you like.']:
   ['Welcome','Connect the pipes',scan.getSettings().autoScan?'Wait for How to play and tap Enter for guided practice. Start game skips practice.':'Tap Space to highlight How to play, then Enter to practise. Start game skips practice.']
- case 'options':return ['Settings','Options','Select Auto Scan for one switch. Scan speed runs from 1 to 5 seconds.']
+ case 'options':if(items[index]?.id==='graphics')return ['Settings','Graphics',graphics.label()]
+  return ['Settings','Options','Select Auto Scan for one switch. Scan speed runs from 1 to 5 seconds.']
  case 'pause':return ['Paused','Game paused',items[index]?.run===requestHelp?'Ask for help aloud twice, even if speech is off. This does not send a message.':'Choose Continue to resume. Options changes speech, scanning and sound without leaving this game.']
  case 'exitConfirm':return ['Exit game','Return to Hub?','Your game is saved on this device. Select Back to stay.']
  case 'restartConfirm':return ['Restart','Start over?','Restarting clears your current game and Undo history. Your high scores stay saved.']
@@ -448,6 +450,7 @@ const HOLD_MS=650
 let controller,pressed=null,reverseTimer,braking=false
 const parentFocus=new Map()
 function spoken(item){
+ if(item.id==='graphics')return graphics.label()
  if((mode==='readCell'||mode==='readSpecial')&&item.value!=null)return describeCell(item.value)
  if(mode==='readDetail'&&item.label==='Repeat')return 'Repeat details'
  if(mode==='scores'&&item.label.startsWith('Read rank'))return copy()[2]
@@ -574,6 +577,7 @@ function drawCurrent(){
   mode==='readCell'||mode==='readSpecial'?items[index]?.value:null
  draw(training?demo:b,display,items[index]?.value,marker)
 }
+graphics.subscribe(()=>{if(mode==='options')refresh();else drawCurrent()})
 new ResizeObserver(drawCurrent).observe($('base'))
 if(mode==='pump')pump()
 else openScreen()
