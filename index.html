@@ -104,7 +104,30 @@ footer button{min-width:0;line-height:1.1}
 [data-narbe-scan-paused],.braked #menu .active{outline:4px dotted white;outline-offset:2px}
 #choice{overflow-wrap:anywhere}
 body[data-mode=options] #choice{font-size:1em}
-@media(max-height:560px){body[data-mode=options] #help{display:none}}
+body:is([data-mode=options],[data-mode=resetConfirm]) :is(#display,#feed){display:none}
+#panel:not([hidden]){
+ position:absolute;inset:0;background:#061417f5;display:grid;align-content:center;
+ gap:clamp(3px,.6vmin,10px);padding:1vmin;overflow:auto;grid-template-columns:minmax(0,1fr)
+}
+#panel button{min-height:clamp(32px,9vh,76px);text-align:left;padding:.25em .65em;
+ overflow-wrap:anywhere;line-height:1.12;background:#172d34;border-left:.4em solid #83a5a9}
+#panel button.active{color:#111b1e;background:var(--gold);border-color:#fff6bf}
+#panel .active:before{content:'▶︎ '}
+@media(max-height:690px),(max-aspect-ratio:6/5){
+ body[data-mode=options] #panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(min-height:600px) and (min-width:600px){
+ #panel button{min-height:64px}
+}
+@media(max-height:740px) and (max-aspect-ratio:6/5){
+ body[data-mode=options] #panel{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:480px) and (max-aspect-ratio:6/5){
+ body[data-mode=options] #panel{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:560px){
+ body:is([data-mode=pause],[data-mode=quit],[data-mode=check],[data-mode=resultConfirm],[data-mode=restartConfirm],[data-mode=exitConfirm]) #feed{display:none}
+}
 #lens{display:none}
 @media(min-width:600px) and (min-height:600px){
  footer button{min-width:64px}
@@ -120,7 +143,7 @@ body[data-mode=options] #choice{font-size:1em}
 </style>
 <main>
 <article><canvas id="base"></canvas><canvas id="water" aria-hidden="true"></canvas>
-<div id="splash"><div id="logo"><span>TIDE</span>WORKS</div><em><span id="stepMode"></span><span id="titleHint"></span></em></div><div id="leader"><table><caption>HIGH SCORES</caption><thead><tr><th>#</th><th>Score</th><th>Cleared</th><th>Date</th></tr></thead><tbody id="ranks"></tbody></table></div></article>
+<div id="splash"><div id="logo"><span>TIDE</span>WORKS</div><em><span id="stepMode"></span><span id="titleHint"></span></em></div><div id="leader"><table><caption>HIGH SCORES</caption><thead><tr><th>#</th><th>Score</th><th>Cleared</th><th>Date</th></tr></thead><tbody id="ranks"></tbody></table></div><div id="panel" hidden></div></article>
 <aside><div id="parkHost"></div>
 <header><strong>TIDEWORKS</strong></header>
 <div id="display">

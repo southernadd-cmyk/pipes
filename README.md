@@ -93,3 +93,9 @@ When both screen dimensions are at least 600 CSS pixels, choosing a column or in
 ### Mouse and touch
 
 Tap a title choice directly or select the highlighted action in the choice bar. Tap an open board square to place the current pipe, including replacements. During a column scan only the chosen row accepts taps. Inspect rows uses the same gesture to read a tile without placing anything. In Auto Scan, hold Brake to freeze the highlight and release to resume after a full interval. A short tap toggles the brake.
+
+### Options and progress
+
+Open Options on the title screen or through Pause. Select a setting with the switches or tap it directly. The panel shows speech, voice, graphics, motion, Auto Scan, scan speed, sound effects, Reset progress and Back.
+
+**Reset progress** asks before erasing the current run, Undo history, tutorial completion and local scores. Select **Back to options** to cancel. Reloading before confirmation also cancels. Your speech, scan, sound, graphics and motion preferences stay unchanged.
