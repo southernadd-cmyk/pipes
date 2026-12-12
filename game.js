@@ -124,6 +124,7 @@ function resumeMode(){
  case 'exitConfirm':return exitReturn
  case 'restartConfirm':return 'pause'
  case 'scores':return scoreReturn
+ case 'resetConfirm':
  case 'options':return returnMode
  default:return mode
  }
@@ -318,16 +319,24 @@ function actions(){
   add('Back',()=>mode=exitReturn)
   add('Exit to Hub',exitToHub)
  }else if(mode==='options'){
-  add('Back',()=>mode=returnMode)
   const prefs=scan.getSettings()
-  add('Speech · '+(speech.getSettings().ttsEnabled?'On':'Off'),()=>speech.toggleTTS())
+  add('Text to speech · '+(speech.getSettings().ttsEnabled?'On':'Off'),()=>speech.toggleTTS())
   add('Voice · '+speech.getVoiceDisplayName(speech.getCurrentVoice()),()=>speech.cycleVoice())
+  add('Graphics · '+(graphics.get().choice==='hub'?'Hub ':'')+NarbeGraphics.title(graphics.get().mode),()=>graphics.cycle(),null,'graphics')
+  add('Motion · '+(still?'Off':'On'),()=>still=!still)
   add('Auto Scan · '+(prefs.autoScan?'On — One switch':'Off — Two switches'),()=>scan.toggleAutoScan())
   add('Scan speed · '+prefs.scanInterval/1000+' s',()=>scan.cycleScanSpeed())
-  add('Sound · '+(sound?'On':'Off'),()=>{sound=!sound;SafeAudio.setEnabled(sound)})
-  add('Motion · '+(still?'Off':'On'),()=>still=!still)
-  add('Graphics · '+(graphics.get().choice==='hub'?'Hub ':'')+NarbeGraphics.title(graphics.get().mode),()=>graphics.cycle(),null,'graphics')
-
+  add('Sound effects · '+(sound?'On':'Off'),()=>{sound=!sound;SafeAudio.setEnabled(sound)})
+  add('Reset progress…',()=>mode='resetConfirm')
+  add('Back',()=>mode=returnMode)
+ }else if(mode==='resetConfirm'){
+  add('Back to options',()=>mode='options')
+  add('Erase Tideworks progress',()=>{
+   returnToTitle()
+   best=0;scores=[];trained=false;targetSpoken=false
+   seed=undefined;runId=null;pendingResult=null
+   parentFocus.clear()
+  })
  }else if(mode==='quit'){
   add('Back to pause',()=>mode='pause')
   add('End game',returnToTitle)
@@ -398,6 +407,7 @@ function copy(){
   'Flow '+n*100+' · Extra '+Math.max(0,n-b.goal)*50+' · Specials '+b.bonus+' · Clear '+(win?500:0)+' · Replaced −'+b.penalty+' · Unused −'+waste(b)]
  case 'title':return trained?['Endless arcade','Feed the flow','Keep the water moving. Play as many rounds as you like.']:
   ['Welcome','Connect the pipes',scan.getSettings().autoScan?'Wait for How to play and tap Enter for guided practice. Start game skips practice.':'Tap Space to highlight How to play, then Enter to practise. Start game skips practice.']
+ case 'resetConfirm':return ['Reset progress','Erase progress?','This erases your current game, Undo history, practice completion and high scores. Your settings stay. Choose Back to cancel.']
  case 'options':if(items[index]?.id==='graphics')return ['Settings','Graphics',graphics.label()]
   return ['Settings','Options','Select Auto Scan for one switch. Scan speed runs from 1 to 5 seconds.']
  case 'pause':return ['Paused','Game paused',items[index]?.run===requestHelp?'Ask for help aloud twice, even if speech is off. This does not send a message.':'Choose Continue to resume. Options changes speech, scanning and sound without leaving this game.']
@@ -449,13 +459,28 @@ function paint(){
   return segment
  }))
  $('spare').textContent=training?'Practice only':board.end!=null?'OUT · No retry':spare?'◆ Spare available':'◇ Spare used'
- if(mode==='title')$('menu').replaceChildren(...items.map((a,i)=>{
-  const line=$('menu').children[i]||document.createElement('button')
-  line.textContent=a.label
-  line.classList.toggle('active',i===index)
-  line.onclick=()=>{if(!pressed&&!pointerHold&&mode==='title')activate(a)}
-  return line
- }))
+ const panel=$('panel')
+ const host=mode==='title'?$('menu'):panel
+ const showPanel=['options','pause','resetConfirm','restartConfirm','exitConfirm','quit','resultConfirm','check'].includes(mode)
+ panel.hidden=!showPanel
+ if(showPanel||mode==='title'){
+  // Keep each button mounted while Auto Scan moves the highlight.
+  if(host.dataset.screen!==mode){
+   host.replaceChildren()
+   host.dataset.screen=mode
+  }
+  items.forEach((a,i)=>{
+   const line=host.children[i]||host.appendChild(document.createElement('button'))
+   if(line.textContent!==a.label)line.textContent=a.label
+   line.classList.toggle('active',i===index)
+   line.onclick=()=>{
+    if(pressed||pointerHold||host.dataset.screen!==mode)return
+    if(mode!=='title'&&index!==i)controller.open(items,{restoreId:a.id})
+    activate(a)
+   }
+  })
+  while(host.children.length>items.length)host.lastChild.remove()
+ }
  $('distance').textContent='Flow '+board.wet.length+' / '+board.goal
  $('pressure').textContent=board.done?'Stopped':board.hold?'Pause '+board.hold:board.used<board.delay?'Starts in '+(board.delay-board.used)+(board.delay-board.used===1?' tile':' tiles'):'1 per tile'
  const auto=scan.getSettings().autoScan
