@@ -54,7 +54,7 @@ Choose Score details at the end of a round for the breakdown. Only cleared round
 
 ## Access and testing
 
-Options offers speech for choices, sound and reduced motion. Speech does not describe the complete board. This edition uses a separate local save from the previous route puzzle. Play offline by extracting the repository ZIP and opening index.html. Three.js r160 is bundled with its licence. Canvas provides a fallback without WebGL.
+Options offers speech for choices, sound and reduced motion. Inspect board reads individual tiles on demand. This edition uses a separate local save from the previous route puzzle. Play offline by extracting the repository ZIP and opening index.html. Three.js r160 is bundled with its licence. Canvas provides a fallback without WebGL.
 
 Run `node test.cjs` to replay 6,000 generated solutions and check crossing and locking rules. Each deal starts with a legal route, with the matching pieces shuffled in batches small enough to beat the advancing water. Later rounds include an extra piece to park. The solution is only used for testing.
 
@@ -73,3 +73,9 @@ During a game, cycle past the rows to **How to play**. You can read the instruct
 ## Inspecting a board
 
 During row selection choose **Inspect board**. Read the flow position and next cell, hear the five-piece queue, check the round target, review special tiles or browse every row and column. The selection marker identifies the inspected tile. Select a tile for details, then choose Repeat, Back or Return to game. Inspection does not change the board. Turn on Speech in Options to hear the descriptions.
+
+### Pause and assistance
+
+Select **Pause** while choosing a row. Continue returns to the same board. Options changes narration, scanning, sound and motion. Restart game and Main menu require confirmation. Embedded games also offer Exit to Hub.
+
+**I Need Help** asks aloud twice, even with narration off. It uses the shared communication speaker when available and otherwise requests browser speech. This relies on working audio and someone within earshot. It sends no alert. Select again to repeat.
