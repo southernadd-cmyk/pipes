@@ -62,6 +62,8 @@ Run `node test.cjs` to replay 6,000 generated solutions and check crossing and l
 
 Cycle to **Undo placement** with Space and press Enter, or tap **Undo**. Repeat to step back through the current round. A placement that causes a spill can be undone from its result. Confirming **Run water** or leaving the round ends Undo history.
 
+If you still have Undo on the results screen, leaving the round asks for confirmation. Choose **Back to result** to keep your moves. Reloading during confirmation also keeps your result. After a confirmed Run water, there is no further Undo warning.
+
 See the [Benny’s Hub accessibility audit](ACCESSIBILITY-AUDIT.md) for tested behaviour, known gaps and remaining device checks.
 
 ## Learning the controls
