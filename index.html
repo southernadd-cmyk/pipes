@@ -42,7 +42,7 @@ body[data-mode=title] #splash{display:flex;position:absolute;inset:0;flex-direct
 #splash em{margin-top:2em;text-transform:uppercase;letter-spacing:.24em;font-size:1em;text-shadow:0 2px 3px #000}
 body[data-mode=title] #feed,body[data-mode=title] #running,body[data-mode=title] #meter,body[data-mode=title] #choice{display:none}
 body[data-mode=title] #menu{display:grid;gap:.4em}
-#menu div{font-size:1.2em;padding:.55em;background:#142126;border-left:.4em solid #536164}
+#menu button{text-align:left;border:0;border-radius:0;font-size:1.2em;padding:.55em;background:#142126;border-left:.4em solid #536164}
 #menu .active{background:var(--gold);color:#141c1c;border-color:#fff0b7}
 #menu .active:before{content:'▶︎ '}
 #spare{font-size:.77em;color:#dfece7;margin-top:.4em}
@@ -57,7 +57,7 @@ body[data-mode=title] #menu{display:grid;gap:.4em}
  #rack{max-width:56vh;padding:.23em}
  h1{display:inline;font-size:1.12em}small{margin-right:.45em}
  #choice,button{padding:.28em}
- #menu div{padding:.3em}
+ #menu button{padding:.3em}
  #labels{margin-bottom:.15em}
  }
 @media(max-aspect-ratio:6/5){
@@ -75,7 +75,7 @@ body[data-mode=title] #menu{display:grid;gap:.4em}
  #choice{font-size:1.08em;padding:.35em}
  kbd{display:inline;margin-right:.6em}
  body[data-mode=title] #display{grid-column:1/-1}
- #menu div{font-size:1em;padding:.35em}
+ #menu button{font-size:1em;padding:.35em}
  #logo{font-size:min(15vw,9vh)}
  }
 #leader{display:none}
@@ -115,6 +115,8 @@ body[data-mode=options] #choice{font-size:1em}
  #position{display:block;font:bold .85em system-ui}
 }
 @media(max-width:599px),(max-height:599px){#position{display:none}}
+#next,#go,#choice{touch-action:none;user-select:none} #choice,body:is([data-mode=row],[data-mode=cell],[data-mode=practiceRow],[data-mode=practiceCell],[data-mode=survey],[data-mode=readCell]) #water{cursor:pointer}
+@media(min-width:600px) and (min-height:600px){#menu button{min-height:64px}}
 </style>
 <main>
 <article><canvas id="base"></canvas><canvas id="water" aria-hidden="true"></canvas>

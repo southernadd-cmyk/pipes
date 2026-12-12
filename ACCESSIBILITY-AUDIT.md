@@ -47,3 +47,5 @@ Outstanding acceptance work includes physical switches, one-switch and two-switc
 The tutorial browser suite uses an accelerated clock and captures requested speech text. It covers Enter-only guided practice and correction, the ten-page manual, one target announcement through three placements and Undo, and inspection with focus restoration and snapshot comparison. Audible output and player comprehension still need human verification.
 
 The Enter-only results suite (test_results.py) covers a spill, retry cancellation, reload during exit, confirmed spare use, a win, high scores, reload during advancement, Undo with ranking rollback and a confirmed next round. Run all browser checks with CHROME_BIN set to Chromium and run each test_*.py file with Python.
+
+Chromium pointer checks cover direct title actions, guided practice, a blocked inlet, touch placement, Undo, mouse capture outside Brake, a full restart interval and touch brake toggling. Physical touchscreen, switch and eye-gaze checks remain outstanding.
