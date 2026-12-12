@@ -79,3 +79,7 @@ During row selection choose **Inspect board**. Read the flow position and next c
 Select **Pause** while choosing a row. Continue returns to the same board. Options changes narration, scanning, sound and motion. Restart game and Main menu require confirmation. Embedded games also offer Exit to Hub.
 
 **I Need Help** asks aloud twice, even with narration off. It uses the shared communication speaker when available and otherwise requests browser speech. This relies on working audio and someone within earshot. It sends no alert. Select again to repeat.
+
+### Graphics quality
+
+In Options, select **Graphics** to cycle through Use Hub setting, High, Standard and Low. The selection is saved locally. High and Standard keep the original water resolution up to twice the CSS dimensions. Low caps the water layer at 921,600 pixels while keeping the controls, pipe artwork and scan highlight sharp. The resolution changes immediately. If you hear “full change next launch”, antialiasing will update when the game next opens. The static fallback works without WebGL.
