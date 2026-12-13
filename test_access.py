@@ -76,6 +76,8 @@ with sync_playwright() as driver:
 
     # Use a deterministic fixture to exercise flow, reservoir and score rollback.
     evaluate("()=>{round=1;seed=1234;deal();openScreen()}")
+    while evaluate("mode==='specialIntro'"):
+        select('Continue')
     route = evaluate('level(round,seed+round*7919).witness')
     for cell in route:
         y, x = divmod(cell, 8)

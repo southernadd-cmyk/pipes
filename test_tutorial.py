@@ -42,6 +42,16 @@ with sync_playwright() as pw:
     assert ev("items[0].label==='Start game'")
     choose('Start game')
     ev("()=>{round=2;seed=44;deal();openScreen()}")
+    initial=ev('JSON.stringify(b)')
+    for title in ['Obstacles','Reservoir (+2)','Gold star','One-way pipe','Violet portals','End square (OUT)']:
+        assert ev("mode==='specialIntro'")
+        assert ev("document.querySelector('#task').textContent")==title
+        assert ev("calls.some(line=>line.includes("+repr(title)+"))")
+        choose('Repeat explanation')
+        assert ev('JSON.stringify(b)')==initial
+        choose('Continue')
+    assert ev("mode==='row' && introduced.size===6")
+    assert ev('JSON.stringify(b)')==initial
     for cell in ev('level(2,seed+round*7919).witness.slice(0,3)'):
         y,x=divmod(cell,9)
         choose(f'Row {y+1}')

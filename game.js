@@ -116,10 +116,30 @@ function trainingCopy(){
 // Pending decisions never survive a reload. Restore the uncommitted result.
 let pendingResult
 let targetSpoken=!!run?.targetSpoken
+let introduced=new Set(Array.isArray(stored.introduced)?stored.introduced:[])
+let introKey=null
+function specialLessons(){
+ return [
+  ['rocks',b.rocks.length>0,'Obstacles','Blocked squares cannot hold pipes. Build around them.'],
+  ['tank',b.tank!=null,'Reservoir (+2)','Water pauses here for two placements. It earns 300 bonus points. This pipe is fixed.'],
+  ['gold',b.gold!=null,'Gold star','Send water through this fixed pipe to earn 500 bonus points.'],
+  ['arrow',b.arrow!=null,'One-way pipe','Water must follow the white arrow. Flow in the opposite direction spills.'],
+  ['gate',b.gate!=null,'Violet portals','Water leaving through one violet portal returns through the other, on the opposite edge in the same column.'],
+  ['end',b.end!=null,'End square (OUT)','Fill at least '+b.goal+' pipes before sending water to OUT. Reaching OUT early or spilling ends the run.']
+ ].filter(entry=>entry[1])
+}
+function nextIntroduction(){
+ const entry=specialLessons().find(entry=>!introduced.has(entry[0]))
+ introKey=entry?.[0]??null
+ mode=entry?'specialIntro':'row'
+}
+function currentIntroduction(){return specialLessons().find(entry=>entry[0]===introKey)}
+function acknowledgeIntroduction(){introduced.add(introKey);nextIntroduction()}
 function resumeMode(){
  if(inspectionModes.includes(mode)||mode==='cell')return 'row'
  if(trainingModes.includes(mode)||mode==='manual')return helpFrom
  switch(mode){
+ case 'specialIntro':return 'row'
  case 'resultConfirm':return 'result'
  case 'exitConfirm':return exitReturn
  case 'restartConfirm':return 'pause'
@@ -131,7 +151,7 @@ function resumeMode(){
 }
 function save(){
  try{
-  localStorage.tideworksArcade=JSON.stringify({sound,best,still,scores,trained,
+  localStorage.tideworksArcade=JSON.stringify({sound,best,still,scores,trained,introduced:[...introduced],
    run:{b,undoStack,round,score,seed,spare,runId,targetSpoken,mode:resumeMode()}})
  }catch{}
 }
@@ -145,7 +165,7 @@ function deal(legacy=false,classic=false){
  targetSpoken=false
  undoStack=[]
  b=level(round,seed+round*7919,legacy,classic).b
- selectRow()
+ nextIntroduction()
 }
 function selectRow(){
  mode='row'
@@ -315,6 +335,9 @@ function actions(){
   add('Back',()=>mode=scoreReturn)
   if(scores.length>5)add(page?'Ranks 1–5':'Ranks 6–10',()=>page=1-page)
   scores.slice(page*5,page*5+5).forEach((entry,i)=>add('Read rank '+(page*5+i+1),()=>{}))
+ }else if(mode==='specialIntro'){
+  add('Continue',acknowledgeIntroduction)
+  add('Repeat explanation',()=>{})
  }else if(mode==='guide'){
   add('Back to board',selectRow)
  }else if(mode==='tally'){
@@ -354,7 +377,7 @@ function actions(){
   add('Back to options',()=>mode='options')
   add('Erase Tideworks progress',()=>{
    returnToTitle()
-   best=0;scores=[];trained=false;targetSpoken=false
+   best=0;scores=[];trained=false;targetSpoken=false;introduced.clear()
    seed=undefined;runId=null;pendingResult=null
    parentFocus.clear()
   })
@@ -423,6 +446,7 @@ function copy(){
   const entry=rank>=5*page?scores[rank]:null
   return ['Local top 10','High scores',entry?'Rank '+(rank+1)+'. '+entry.score+' points. '+(entry.round?'Cleared round '+entry.round+'. '+entry.date:'Earlier best.'):'One entry per run on this browser. Select a rank to hear it with speech enabled.']
  }
+ case 'specialIntro':return ['New board feature',...currentIntroduction().slice(2)]
  case 'guide':return ['Fixed pipes','Board guide',b.gate!=null?'Violet ports link top and bottom. Follow the white arrow. Blue +2 pauses flow. Gold star adds 500.'+(b.end!=null?' Fill '+b.goal+' then reach OUT.':''):'Blue +2 holds water for two placements and adds 300 points. Gold star adds 500. Neither pipe can move.']
  case 'tally':return ['Score details',win?'Banked '+points(b):'No points banked',
   'Flow '+n*100+' · Extra '+Math.max(0,n-b.goal)*50+' · Specials '+b.bonus+' · Clear '+(win?500:0)+' · Replaced −'+b.penalty+' · Unused −'+waste(b)]
@@ -567,6 +591,10 @@ function activate(item){
  tone(undoing?380:450)
  item.run()
  if(mode==='readDetail'&&item.label==='Repeat'){controller.announceCurrent(detail.text);return}
+ if(from==='specialIntro'){
+  if(item.label==='Repeat explanation'){controller.announceCurrent(copy().slice(1).join('. '));return}
+  openScreen();return
+ }
  if(mode==='pump'||from==='check'&&mode==='result')return
  if(mode===from&&page===oldPage&&lesson===oldLesson&&!undoing){
   refresh()
@@ -715,4 +743,4 @@ function drawCurrent(){
 graphics.subscribe(()=>{if(mode==='options')refresh();else drawCurrent()})
 new ResizeObserver(drawCurrent).observe($('base'))
 if(mode==='pump')pump()
-else openScreen()
+else {if(mode==='row'&&run?.b)nextIntroduction();openScreen()}
