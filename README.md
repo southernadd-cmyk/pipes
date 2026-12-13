@@ -103,3 +103,7 @@ Open Options on the title screen or through Pause. Select a setting with the swi
 ### Finding special tiles
 
 During row selection, choose **Inspect board → Special tiles**. Choose the inlet and outlet, fixed pipes, portals or obstacles. Only groups present on this board appear. Obstacles are listed in board order, up to five per group. Back returns to the group you chose. Inspecting a tile leaves the queue and water unchanged.
+
+### First appearances
+
+New board mechanics are introduced automatically before placing pipes. Each explanation stays visible and is spoken using the shared narration setting. Continue and Repeat explanation use the normal switch scan. Water does not advance. Acknowledged features are remembered across runs and reloads; Reset progress clears them.
