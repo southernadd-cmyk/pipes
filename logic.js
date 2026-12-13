@@ -18,7 +18,7 @@ function exit(piece,d){
  return piece===6?d:compass.indexOf(p.replace(entry,''))
 }
 function goalFor(stage){return Math.min(16,[5,8][stage]??(9+stage))}
-function level(stage,seed,legacy=false,classic=legacy){
+function candidateLevel(stage,seed,legacy=false,classic=legacy){
  const round=Math.min(2,stage)
  const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296)
  const pick=a=>a[Math.floor(random()*a.length)]
@@ -29,10 +29,14 @@ function level(stage,seed,legacy=false,classic=legacy){
   b.gate=pick([1,2,3])
 
  }
- // Construct a legal route, then scramble small batches within the head start.
- let route,dirs,arrowIndex
- do{
-  arrowIndex=-1
+ // Construct a legal route, reserving sensible positions for special pieces.
+ let route,dirs,arrowIndex,tankIndex,goldIndex
+ const distance=(a,c)=>Math.abs(a%b.w-c%b.w)+Math.abs(Math.floor(a/b.w)-Math.floor(c/b.w))
+ const interior=i=>i%b.w>0&&i%b.w<b.w-1&&i>=b.w&&i<b.w*(b.h-1)
+ let accepted=false
+ for(let attempt=0;attempt<20000&&!accepted;attempt++){
+  delete b.end
+  arrowIndex=tankIndex=goldIndex=-1
   route=[b.start];dirs=[0]
   while(route.length<=b.goal){
    const j=step(b,route.at(-1),dirs.at(-1))
@@ -42,14 +46,32 @@ function level(stage,seed,legacy=false,classic=legacy){
    if(!next.length)break
    dirs.push(pick(next))
   }
-  if(b.gate!=null&&dirs.length>b.goal){
-   const wrapped=route.some((i,k)=>k>0&&Math.abs(i-route[k-1])>b.w)
-   if(!wrapped)continue
-   arrowIndex=dirs.findIndex((d,k)=>k>=5&&d===dirs[k-1]&&route[k]%b.w!==b.gate)
-   if(stage%3===2)b.end=step(b,route.at(-1),dirs.at(-1))
+  if(dirs.length<=b.goal||dirs.filter((d,i)=>i&&d!==dirs[i-1]).length<2+round)continue
+  if(b.gate!=null){
+   if(!route.some((i,k)=>k>0&&Math.abs(i-route[k-1])>b.w))continue
+   if(stage%3===2){
+    b.end=step(b,route.at(-1),dirs.at(-1))
+    if(b.end<0||distance(b.start,b.end)<4||[b.gate,b.gate+b.w*(b.h-1)].includes(b.end))continue
+   }
   }
- }while((b.gate!=null&&(arrowIndex<0||b.end<0||
-  [b.gate,b.gate+b.w*(b.h-1)].includes(b.end)))||dirs.length<=b.goal||dirs.filter((d,i)=>i&&d!==dirs[i-1]).length<2+round)
+  if(round&&!classic){
+   const candidates=route.map((cell,k)=>k).filter(k=>k>=2&&k<route.length-1&&interior(route[k])&&distance(b.start,route[k])>=2)
+   const tanks=candidates.filter(k=>k<=5)
+   const triples=[]
+   for(const t of tanks){
+    for(const g of candidates.filter(k=>k>=5&&k>t&&distance(route[t],route[k])>=2)){
+     if(b.gate==null){triples.push([t,g,-1]);continue}
+     for(const a of candidates.filter(k=>k>=5&&k!==g&&k!==t&&dirs[k]===dirs[k-1]&&distance(route[t],route[k])>=2&&distance(route[g],route[k])>=2)){
+      triples.push([t,g,a])
+     }
+    }
+   }
+   if(!triples.length)continue
+   ;[tankIndex,goldIndex,arrowIndex]=pick(triples)
+  }
+  accepted=true
+ }
+ if(!accepted)return null
  const free=Array.from({length:b.w*b.h},(_,i)=>i).filter(i=>!route.includes(i)&&i!==b.end)
  for(let k=0;k<Math.min(10,round*3+Math.max(0,stage-2));k++)b.rocks.push(free.splice(Math.floor(random()*free.length),1)[0])
  const order=route.slice(1).map((cell,i)=>{
@@ -60,9 +82,9 @@ function level(stage,seed,legacy=false,classic=legacy){
  if(!classic){
   b.fixed=[];b.crosses=0;b.hold=0
   if(round){
-   b.tank=route[b.gate!=null?4:3]
+   b.tank=route[tankIndex]
    if(b.gate!=null){b.arrow=route[arrowIndex];b.only=dirs[arrowIndex]}
-   b.gold=pick(route.slice(5).filter(i=>i!==b.arrow))
+   b.gold=route[goldIndex]
    for(let k=order.length-1;k>=0;k--){
     const {cell,piece}=order[k]
     if(cell!==b.tank&&cell!==b.gold&&cell!==b.arrow)continue
@@ -82,6 +104,18 @@ function level(stage,seed,legacy=false,classic=legacy){
  }
  while(b.deck.length<160)b.deck.push(b.fixed&&b.deck.length%5===4?6:Math.floor(random()*7))
  return {b,witness}
+}
+function level(stage,seed,legacy=false,classic=legacy){
+ for(let retry=0;retry<32;retry++){
+  const result=candidateLevel(stage,(seed+Math.imul(retry,2654435761))>>>0,legacy,classic)
+  if(!result)continue
+  const {b,witness}=result
+  const probe={...b,tiles:{...b.tiles},wet:[],deck:[...b.deck]}
+  if(!witness.every(i=>place(probe,i)))continue
+  for(let n=0;n<b.w*b.h*4&&!probe.done;n++)advance(probe)
+  if(probe.done&&cleared(probe))return result
+ }
+ throw new Error('Unable to generate a validated level')
 }
 function open(b,i){
  return Number.isInteger(i)&&i>=0&&i<b.w*b.h&&i!==b.start&&i!==b.end&&!b.fixed?.includes(i)&&!b.rocks.includes(i)&&!b.wet.includes(i)
