@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tideworks • Switch Pipes</title>
+<title>OH NO, PIPES!</title>
 <link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
 <style>
 *{box-sizing:border-box}
@@ -38,8 +38,10 @@ kbd{display:block;color:var(--ice);font:900 .85em system-ui;letter-spacing:.08em
 #splash,#menu{display:none}
 body[data-mode=title] #splash{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#0003,#021012dc 40% 59%,#0003);text-align:center}
 #logo{font-size:min(10.2vw,15vh);transform:rotate(-5deg);-webkit-text-stroke:.014em #48270b;filter:drop-shadow(0 .07em .04em #000)}
+header strong{font-size:1.45em;text-align:center}
 #logo span{color:#cdfff7;text-shadow:0 .07em #26867e,0 .14em #092327}
 #splash em{margin-top:2em;text-transform:uppercase;letter-spacing:.24em;font-size:1em;text-shadow:0 2px 3px #000}
+body[data-mode=title] #splash em{display:none}
 body[data-mode=title] #feed,body[data-mode=title] #running,body[data-mode=title] #meter,body[data-mode=title] #choice{display:none}
 body[data-mode=title] #menu{display:grid;gap:.4em}
 #menu button{text-align:left;border:0;border-radius:0;font-size:1.2em;padding:.55em;background:#142126;border-left:.4em solid #536164}
@@ -146,9 +148,9 @@ body[data-mode=specialIntro] #help{color:#fff;font-weight:700}
 </style>
 <main>
 <article><canvas id="base"></canvas><canvas id="water" aria-hidden="true"></canvas>
-<div id="splash"><div id="logo"><span>TIDE</span>WORKS</div><em><span id="stepMode"></span><span id="titleHint"></span></em></div><div id="leader"><table><caption>HIGH SCORES</caption><thead><tr><th>#</th><th>Score</th><th>Cleared</th><th>Date</th></tr></thead><tbody id="ranks"></tbody></table></div><div id="panel" hidden></div></article>
+<div id="splash"><div id="logo"><span>OH NO,</span><br>PIPES!</div><em><span id="stepMode"></span><span id="titleHint"></span></em></div><div id="leader"><table><caption>HIGH SCORES</caption><thead><tr><th>#</th><th>Score</th><th>Cleared</th><th>Date</th></tr></thead><tbody id="ranks"></tbody></table></div><div id="panel" hidden></div></article>
 <aside><div id="parkHost"></div>
-<header><strong>TIDEWORKS</strong></header>
+<header><strong>OH NO, PIPES!</strong></header>
 <div id="display">
 <section><span id="stage"></span><span id="score"></span></section>
 <div id="meter"></div>
