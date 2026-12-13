@@ -380,7 +380,7 @@ function actions(){
   add('Back',()=>mode=returnMode)
  }else if(mode==='resetConfirm'){
   add('Back to options',()=>mode='options')
-  add('Erase Tideworks progress',()=>{
+  add('Erase OH NO, PIPES! progress',()=>{
    returnToTitle()
    best=0;scores=[];trained=false;targetSpoken=false;introduced.clear()
    seed=undefined;runId=null;pendingResult=null

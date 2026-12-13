@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     ev("speech.speak=()=>null")
     choose('Options')
     choose('Reset progress')
-    choose('Erase Tideworks')
+    choose('Erase OH NO, PIPES!')
     t.reload()
     assert ev("mode==='title' && !trained && !scores.length && !best && !undoStack.length")
     assert ev("scan.getSettings().autoScan && graphics.get().choice==='high'")

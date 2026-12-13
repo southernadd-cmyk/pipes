@@ -1,4 +1,4 @@
-# Tideworks
+# OH NO, PIPES!
 
 [Play the endless switch game](https://southernadd-cmyk.github.io/pipes/)
 
