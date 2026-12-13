@@ -43,14 +43,37 @@ with sync_playwright() as pw:
     choose('Start game')
     ev("()=>{round=2;seed=44;deal();openScreen()}")
     initial=ev('JSON.stringify(b)')
+    # Capture the actual renderer arguments and outline strokes.
+    ev("""()=>{
+      const original=draw
+      window.introDraw=[]
+      window.introOutlines=0
+      const stroke=ctx.strokeRect.bind(ctx)
+      ctx.strokeRect=function(...args){
+        if(this.strokeStyle==='#ffe379' && args[0]===-.355)introOutlines++
+        return stroke(...args)
+      }
+      draw=function(...args){
+        introDraw=args[4]||[]
+        introOutlines=0
+        return original(...args)
+      }
+      drawCurrent()
+    }""")
+    expected=ev("({Obstacles:b.rocks,'Reservoir (+2)':[b.tank],'Gold star':[b.gold],'One-way pipe':[b.arrow],'Violet portals':[b.gate,b.gate+b.w*(b.h-1)],'End square (OUT)':[b.end]})")
     for title in ['Obstacles','Reservoir (+2)','Gold star','One-way pipe','Violet portals','End square (OUT)']:
         assert ev("mode==='specialIntro'")
         assert ev("document.querySelector('#task').textContent")==title
         assert ev("calls.some(line=>line.includes("+repr(title)+"))")
+        assert ev('introDraw')==expected[title]
+        assert ev('introOutlines')==len(expected[title])
         choose('Repeat explanation')
+        assert ev('introDraw')==expected[title]
+        assert ev('introOutlines')==len(expected[title])
         assert ev('JSON.stringify(b)')==initial
         choose('Continue')
     assert ev("mode==='row' && introduced.size===6")
+    assert ev("introDraw.length===0 && introOutlines===0")
     assert ev('JSON.stringify(b)')==initial
     for cell in ev('level(2,seed+round*7919).witness.slice(0,3)'):
         y,x=divmod(cell,9)

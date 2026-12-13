@@ -133,6 +133,11 @@ function nextIntroduction(){
  introKey=entry?.[0]??null
  mode=entry?'specialIntro':'row'
 }
+function introductionCells(board=b,key=introKey){
+ const cells=key==='rocks'?board.rocks:key==='gate'?[board.gate,board.gate==null?null:board.gate+board.w*(board.h-1)]:
+  ['tank','gold','arrow','end'].includes(key)?[board[key]]:[]
+ return cells.filter(i=>Number.isInteger(i)&&i>=0&&i<board.w*board.h)
+}
 function currentIntroduction(){return specialLessons().find(entry=>entry[0]===introKey)}
 function acknowledgeIntroduction(){introduced.add(introKey);nextIntroduction()}
 function resumeMode(){
@@ -738,7 +743,7 @@ function drawCurrent(){
  const display=mode==='survey'?'row':mode==='practiceRow'?'row':mode==='practiceCell'?'cell':mode
  const marker=training?trainingCells[demo.used]:mode==='readDetail'?detail.cell:
   mode==='readCell'||mode==='readSpecial'?items[index]?.value:null
- draw(training?demo:b,display,items[index]?.value,marker)
+ draw(training?demo:b,display,items[index]?.value,marker,mode==='specialIntro'?introductionCells():[])
 }
 graphics.subscribe(()=>{if(mode==='options')refresh();else drawCurrent()})
 new ResizeObserver(drawCurrent).observe($('base'))

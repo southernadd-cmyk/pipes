@@ -210,7 +210,7 @@ function preview(id,p){
  c.setTransform(112,0,0,112,64,64);c.clearRect(-1,-1,2,2);pipePath(c,p)
 }
 let previous=''
-function draw(b,mode,selected,target=null){
+function draw(b,mode,selected,target=null,introduction=[]){
  // Attract screen shows a flowing example without changing the saved deal.
  if(mode==='title')b={w:5,h:4,start:5,wet:[6,11,12,7,2,3,8,13,18,19],dir:3,
   rocks:[0,15],tiles:{6:4,11:2,12:5,7:6,2:3,3:4,8:1,13:1,18:2,19:5,16:0,4:3}}
@@ -297,6 +297,19 @@ function draw(b,mode,selected,target=null){
     c.rotate(b.dir*Math.PI/2);c.fillStyle=b.done?'#ff785c':'#42fff3'
     c.fill(new Path2D('M-.48 -.15L-.28 0 -.48 .15Z'))
    }
+  }
+  if(introduction.includes(i)){
+   // Stationary double outline keeps symbols and adjacent tiles visible.
+   c.save()
+   c.globalAlpha=1
+   c.setLineDash([])
+   c.strokeStyle='#061015';c.lineWidth=.115
+   c.strokeRect(-.425,-.425,.85,.85)
+   c.strokeStyle='#fff';c.lineWidth=.065
+   c.strokeRect(-.425,-.425,.85,.85)
+   c.strokeStyle='#ffe379';c.lineWidth=.025
+   c.strokeRect(-.355,-.355,.71,.71)
+   c.restore()
   }
   if(i===target){
    c.save()
