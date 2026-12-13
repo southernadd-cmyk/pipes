@@ -68,3 +68,19 @@ for(let i=0;i<3000;i++){
  assert(cleared(b))
 }
 console.log('3000 extended deals passed through round 103')
+
+for(let seed=0;seed<10000;seed++){
+ const {b,witness}=level(seed%104,seed)
+ const distance=(a,c)=>Math.abs(a%b.w-c%b.w)+Math.abs(Math.floor(a/b.w)-Math.floor(c/b.w))
+ const specials=[b.tank,b.gold,b.arrow].filter(i=>i!=null)
+ for(const i of specials){
+  assert(i%b.w>0&&i%b.w<b.w-1&&i>=b.w&&i<b.w*(b.h-1))
+  assert(distance(b.start,i)>=2)
+  for(const j of specials)if(i!==j)assert(distance(i,j)>=2)
+ }
+ if(b.end!=null)assert(distance(b.start,b.end)>=4)
+ for(const i of witness)assert(place(b,i))
+ while(!b.done)advance(b)
+ assert(cleared(b))
+}
+console.log('10000 spatially validated deals passed')
