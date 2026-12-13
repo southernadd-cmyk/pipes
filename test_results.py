@@ -75,6 +75,8 @@ with sync_playwright() as pw:
     choose(f'Place · Col {x+1}')
     choose('Next round')
     choose('Confirm')
+    while ev("mode==='specialIntro'"):
+        choose('Continue')
     assert ev("round===1 && !undoStack.length && scores.length===1 && scores[0].score===score")
     assert not errors,errors
     browser.close()
