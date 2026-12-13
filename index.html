@@ -140,6 +140,9 @@ body:is([data-mode=options],[data-mode=resetConfirm]) :is(#display,#feed){displa
 @media(max-width:599px),(max-height:599px){#position{display:none}}
 #next,#go,#choice{touch-action:none;user-select:none} #choice,body:is([data-mode=row],[data-mode=cell],[data-mode=practiceRow],[data-mode=practiceCell],[data-mode=survey],[data-mode=readCell]) #water{cursor:pointer}
 @media(min-width:600px) and (min-height:600px){#menu button{min-height:64px}}
+body[data-mode=specialIntro] #feed{display:none}
+body[data-mode=specialIntro] #brief{background:#071315;padding:.65em;border:2px solid var(--gold)}
+body[data-mode=specialIntro] #help{color:#fff;font-weight:700}
 </style>
 <main>
 <article><canvas id="base"></canvas><canvas id="water" aria-hidden="true"></canvas>
