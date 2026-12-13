@@ -99,6 +99,8 @@ with sync_playwright() as pw:
     tick(2500)
     assert ev("mode==='result' && cleared(b)")
     until('Next round')
+    while ev("mode==='specialIntro'"):
+        until('Continue')
     assert ev("round===1 && mode==='row'")
     tick(1000)
     assert ev("index===0")
