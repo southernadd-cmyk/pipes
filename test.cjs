@@ -101,3 +101,24 @@ assert.match(source,/usedUndo=true\s+const previous=undoStack.pop/)
 assert.match(source,/if\(!canUndo\(\)\)commitRoundAchievement\(\)/)
 assert.match(source,/const commit=\(\)=>\{commitRoundAchievement\(\);run\(\)\}/)
 console.log('Hub achievement signals, unique round IDs and commit guards passed')
+
+const profileStorage=require('./profile-storage');
+const origin='https://example.com',p1='a'.repeat(32),p2='b'.repeat(32);
+const key=id=>profileStorage.saveKey('?hubProfile='+id,true,origin,'/switch/',origin);
+const map=new Map([['tideworksArcade',JSON.stringify({best:999})]]);
+const storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+assert.notEqual(key(p1),key(p2));
+assert.deepEqual(profileStorage.read(storage,key(p1)),{});
+assert.equal(profileStorage.write(storage,key(p1),{best:100,run:{seed:1}}),true);
+assert.deepEqual(profileStorage.read(storage,key(p2)),{});
+assert.equal(profileStorage.write(storage,key(p2),{best:200,run:{seed:2}}),true);
+assert.deepEqual(profileStorage.read(storage,key(p1)),{best:100,run:{seed:1}});
+assert.deepEqual(profileStorage.read(storage,'tideworksArcade'),{best:999});
+assert.equal(profileStorage.saveKey('',false,'','',origin),'tideworksArcade');
+for(const invalid of [profileStorage.saveKey('?hubProfile='+p1,false,origin,'/switch/',origin),profileStorage.saveKey('?hubProfile='+p1,true,'https://other.com','/switch/',origin),profileStorage.saveKey('?hubProfile=bad',true,origin,'/switch/',origin),profileStorage.saveKey('?hubProfile='+p1+'&hubProfile='+p2,true,origin,'/switch/',origin)]){
+ assert.equal(invalid,null);assert.equal(profileStorage.write(storage,invalid,{best:0}),false)
+}
+assert.match(source,/PipesProfileStorage\.read\(localStorage,saveKey\)/);
+assert.match(source,/PipesProfileStorage\.write\(localStorage,saveKey,/);
+assert.doesNotMatch(source,/localStorage\.tideworksArcade/);
+console.log('Profile save isolation and legacy preservation passed');
