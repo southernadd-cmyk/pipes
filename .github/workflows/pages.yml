@@ -22,7 +22,7 @@ jobs:
           node test.cjs
           mkdir public
           cp -R hub public/
-          cp favicon.png index.html three.min.js THREE-LICENSE.txt game.js view.js logic.js public/
+          cp hub.config.json favicon.png index.html three.min.js THREE-LICENSE.txt game.js view.js logic.js public/
           sed -i "s/\\.js\\\"/.js?v=$GITHUB_SHA\\\"/g" public/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
