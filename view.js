@@ -390,10 +390,10 @@ function draw(b,mode,selected,target=null,introduction=[]){
  }
  const pts=[b.start,...b.wet].map(xy)
  pts[0][0]+=.33
- if(!b.wet.length)pts.push([pts[0][0]+(socket?.19:.17),pts[0][1]])
+ if(!b.wet.length)pts.push([pts[0][0]+(socket ? .19 : .17),pts[0][1]])
  else{
   const [x,y]=pts.at(-1)
-  const reach=socket?.52:.49
+  const reach=socket ? .52 : .49
   pts.push([x+[reach,0,-reach,0][b.dir],y+[0,reach,0,-reach][b.dir]])
  }
  // Split a wrap at the rim so the water never cuts across the board.
