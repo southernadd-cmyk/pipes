@@ -118,10 +118,10 @@ function tube(paths,W,H,s){
  // Compression fittings mark the joints between tiles.
  for(let i=1;i<coords.length-1;i++){
   const a=coords[i-1],b=coords[i]
-  const band=new T.Mesh(new T.CylinderGeometry(.286,.286,.14,32),new T.MeshPhongMaterial({
+  const band=new T.Mesh(new T.CylinderGeometry(.2805,.2805,.10,32),new T.MeshPhongMaterial({
    color:i===1?0xf8ad44:0xb09068,specular:0xffffff,shininess:22
   }))
-  band.position.copy(a).lerp(b,.5);band.position.z=.12
+  band.position.copy(a).lerp(b,.5);band.position.z=0
   if(a.x!==b.x)band.rotation.z=Math.PI/2
   scene.add(band)
  }
@@ -131,9 +131,9 @@ function tube(paths,W,H,s){
   mesh.position.z=z
   scene.add(mesh)
  }
- pipe(.264,0,new T.MeshPhongMaterial({color:0x8a6b45,specular:0xffe2ae,shininess:22,bumpMap:maps.normal,bumpScale:.009}))
- pipe(.231,.14,new T.MeshPhongMaterial({color:0x16272d,specular:0xd2faff,shininess:45}))
- pipe(.194,.28,new T.ShaderMaterial({
+ pipe(.2625,0,new T.MeshPhongMaterial({color:0x8a6b45,specular:0xffe2ae,shininess:22,bumpMap:maps.normal,bumpScale:.009}))
+ pipe(.1925,.10,new T.MeshPhongMaterial({color:0x16272d,specular:0xd2faff,shininess:45}))
+ pipe(.135,.20,new T.ShaderMaterial({
   uniforms:{time:flow,len:{value:length},ripple:{value:maps.normal}},
   vertexShader:`varying vec2 v;varying vec3 n;varying vec3 pos;
    void main(){v=uv;n=normal;pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -197,13 +197,20 @@ function pipePath(c,p){
   }
  }
 }
+function valvePort(c,d){
+ c.save();c.rotate(d*Math.PI/2)
+ c.fillStyle=gradient(c,[0,-.28,0,.28],brass);c.fillRect(.18,-.28,.32,.56)
+ c.fillStyle='#101d23';c.fillRect(.18,-.1925,.32,.385)
+ c.restore()
+}
 function inlet(c){
- disc(c,0,0,.422,'#080f12')
- disc(c,0,0,.4,gradient(c,[-.28,-.28,.28,.28],brass))
- disc(c,0,0,.337,'#321e12')
- disc(c,0,0,.308,gradient(c,[0,-.32,0,.32],['#ffda7a','#ff9525','#ba4614']))
+ valvePort(c,0)
+ disc(c,0,0,.33,'#080f12')
+ disc(c,0,0,.313,gradient(c,[-.28,-.28,.28,.28],brass))
+ disc(c,0,0,.265,'#321e12')
+ disc(c,0,0,.239,gradient(c,[0,-.32,0,.32],['#ffda7a','#ff9525','#ba4614']))
  grain(c,4,.6)
- c.fillStyle='#211506';c.fill(new Path2D('M-.21 -.075H0V-.202L.24 0 0 .202V.075H-.21Z'))
+ c.fillStyle='#211506';c.fill(new Path2D('M-.15 -.055H0V-.145L.175 0 0 .145V.055H-.15Z'))
 }
 function preview(id,p){
  const c=$(id).getContext('2d')
@@ -245,12 +252,20 @@ function draw(b,mode,selected,target=null,introduction=[]){
   const row=mode==='row'&&Math.floor(i/b.w)===selected
   const focus=mode==='cell'&&i===selected
   tile(c,i,row,focus,i===b.leak)
+  c.restore()
+ }
+ // Draw all machinery after the plates, so adjacent plates cannot cover a joint.
+ for(let i=0;i<b.w*b.h;i++){
+  c.save();c.translate(...xy(i))
+  const row=mode==='row'&&Math.floor(i/b.w)===selected
+  const focus=mode==='cell'&&i===selected
   c.textAlign='center';c.textBaseline='middle';c.font='900 .37px system-ui'
   if(b.rocks.includes(i)){
    c.fillStyle='#091622';c.fillRect(-.39,-.39,.78,.78);c.fillStyle='#a2b4bc';c.fillText('×',0,0)
   }else if(i===b.end){
-   disc(c,0,0,.44,'#acff83');disc(c,0,0,.37,'#0f2a1b')
-   c.fillStyle='#beffa5';c.font='900 .28px system-ui';c.fillText('OUT',0,0)
+   for(let d=0;d<4;d++)valvePort(c,d)
+   disc(c,0,0,.33,'#acff83');disc(c,0,0,.27,'#0f2a1b')
+   c.fillStyle='#beffa5';c.font='900 .21px system-ui';c.fillText('OUT',0,0)
   }else if(i===b.start){
    inlet(c)
   }else{
@@ -294,8 +309,11 @@ function draw(b,mode,selected,target=null,introduction=[]){
     c.restore()
    }
    if(i===ahead(b)&&!b.delivered){
-    c.rotate(b.dir*Math.PI/2);c.fillStyle=b.done?'#ff785c':'#42fff3'
-    c.fill(new Path2D('M-.48 -.15L-.28 0 -.48 .15Z'))
+    c.save();c.rotate(b.dir*Math.PI/2)
+    disc(c,-.32,0,.115,'#071516')
+    c.fillStyle=b.done?'#ff785c':'#42fff3'
+    c.fill(new Path2D('M-.39 -.035H-.32V-.075L-.24 0 -.32 .075V.035H-.39Z'))
+    c.restore()
    }
   }
   if(introduction.includes(i)){
@@ -348,7 +366,7 @@ function draw(b,mode,selected,target=null,introduction=[]){
   $('position').textContent='Row '+(1+Math.floor(cell/b.w))+' · Col '+(1+cell%b.w)+(b.wet.includes(cell)?' · Wet':'')
  }
  const pts=[b.start,...b.wet].map(xy)
- pts[0][0]+=.34
+ pts[0][0]+=.33
  if(!b.wet.length)pts.push([pts[0][0]+.17,pts[0][1]])
  else{
   const [x,y]=pts.at(-1)
@@ -374,7 +392,7 @@ function draw(b,mode,selected,target=null,introduction=[]){
    c.quadraticCurveTo(x,y,(x+u)/2,(y+v)/2)
   }
   c.lineTo(...pts.at(-1));c.lineJoin='round'
-  for(const [width,col] of [[.405,'#10242a'],[.36,'#9affff'],[.32,'#1dbac0'],[.26,'#058593'],[.17,'#075363']]){
+  for(const [width,col] of [[.385,'#10242a'],[.27,'#9affff'],[.24,'#1dbac0'],[.19,'#058593'],[.12,'#075363']]){
    c.strokeStyle=col;c.lineWidth=width;c.stroke()
   }
   c.setLineDash([.04,.09,.12,.24]);c.strokeStyle='#cbffff99';c.lineWidth=.025;c.stroke()
