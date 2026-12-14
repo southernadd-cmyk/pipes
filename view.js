@@ -201,6 +201,34 @@ function valvePort(c,d){
  c.save();c.rotate(d*Math.PI/2)
  c.fillStyle=gradient(c,[0,-.28,0,.28],brass);c.fillRect(.18,-.28,.32,.56)
  c.fillStyle='#101d23';c.fillRect(.18,-.1925,.32,.385)
+ c.beginPath();c.roundRect(.20,-.295,.145,.59,.035)
+ c.fillStyle=gradient(c,[0,-.295,0,.295],brass);c.fill()
+ for(const y of [-.245,.245]){
+  disc(c,.28,y,.026,'#101718')
+  disc(c,.28,y,.017,gradient(c,[0,y-.017,0,y+.017],chrome))
+ }
+ c.restore()
+}
+// Temporary flow-front fitting: recessed into the next empty plate, never a placed pipe.
+function flowSocket(c,d,failed){
+ c.save();c.rotate(d*Math.PI/2)
+ const shell=(x,y,w,h,r,fill)=>{
+  c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill()
+ }
+ shell(-.5,-.27,.48,.54,.09,'#060d11')
+ shell(-.49,-.25,.46,.50,.08,gradient(c,[0,-.25,0,.25],chrome))
+ shell(-.46,-.195,.39,.39,.055,'#0a2027')
+ shell(-.41,-.145,.31,.29,.045,gradient(c,[0,-.145,0,.145],['#123d46','#05161d','#16414a']))
+ c.strokeStyle=failed?'#a75139':'#267f86';c.lineWidth=.012;c.stroke()
+ // The collar straddles the board seam; the window stays beyond the water endpoint.
+ shell(-.55,-.28,.13,.56,.025,'#0a1013')
+ shell(-.535,-.267,.10,.534,.018,gradient(c,[0,-.267,0,.267],brass))
+ for(const y of [-.215,.215]){
+  disc(c,-.12,y,.023,'#071014')
+  disc(c,-.12,y,.015,gradient(c,[0,y-.015,0,y+.015],chrome))
+ }
+ c.fillStyle=failed?'#ff785c':'#42fff3'
+ c.fill(new Path2D('M-.37 -.045H-.27V-.095L-.15 0 -.27 .095V.045H-.37Z'))
  c.restore()
 }
 function inlet(c){
@@ -229,6 +257,7 @@ function draw(b,mode,selected,target=null,introduction=[]){
  c.translate(canvas.width/2,canvas.height/2);c.scale(s*r,s*r)
  const xy=i=>[i%b.w-(b.w-1)/2,Math.floor(i/b.w)-(b.h-1)/2]
  const yellow='#ffe379'
+ const next=ahead(b),socket=next>=0&&next<b.w*b.h&&open(b,next)&&!(next in b.tiles)&&!(mode==='cell'&&selected===next)&&!b.delivered
  // Use spare vertical space for column numbers and recessed guide rails.
  if(H-b.h>.58&&mode!=='title'){
   for(const side of [-1,1]){
@@ -274,7 +303,7 @@ function draw(b,mode,selected,target=null,introduction=[]){
     c.globalAlpha=.84
     if(i in b.tiles){c.fillStyle=yellow;c.fillRect(-.45,-.45,.9,.9)}
     pipePath(c,b.deck[b.used])
-   }else if(!(i in b.tiles)){
+   }else if(!(i in b.tiles)&&!(socket&&i===next)){
     c.fillStyle='#59798a';c.fillRect(-.03,-.03,.06,.06)
    }
    if(b.fixed?.includes(i)&&!b.wet.includes(i)){
@@ -308,13 +337,7 @@ function draw(b,mode,selected,target=null,introduction=[]){
     c.fillStyle='#190929';c.fillRect(-.18,-.43,.36,.06)
     c.restore()
    }
-   if(i===ahead(b)&&!b.delivered){
-    c.save();c.rotate(b.dir*Math.PI/2)
-    disc(c,-.32,0,.115,'#071516')
-    c.fillStyle=b.done?'#ff785c':'#42fff3'
-    c.fill(new Path2D('M-.39 -.035H-.32V-.075L-.24 0 -.32 .075V.035H-.39Z'))
-    c.restore()
-   }
+   if(socket&&i===next)flowSocket(c,b.dir,b.done)
   }
   if(introduction.includes(i)){
    // Stationary double outline keeps symbols and adjacent tiles visible.
@@ -367,10 +390,11 @@ function draw(b,mode,selected,target=null,introduction=[]){
  }
  const pts=[b.start,...b.wet].map(xy)
  pts[0][0]+=.33
- if(!b.wet.length)pts.push([pts[0][0]+.17,pts[0][1]])
+ if(!b.wet.length)pts.push([pts[0][0]+(socket?.19:.17),pts[0][1]])
  else{
   const [x,y]=pts.at(-1)
-  pts.push([x+[.49,0,-.49,0][b.dir],y+[0,.49,0,-.49][b.dir]])
+  const reach=socket?.52:.49
+  pts.push([x+[reach,0,-reach,0][b.dir],y+[0,reach,0,-reach][b.dir]])
  }
  // Split a wrap at the rim so the water never cuts across the board.
  const paths=[[pts[0]]]
