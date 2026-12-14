@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "pipes",
+  "title": "Oh No, Pipes!",
+  "description": "Connect pipes and guide water through increasingly challenging puzzles.",
+  "version": "1.0",
+  "launchPath": "./",
+  "image": "favicon.png",
+  "standalone": true,
+  "hubs": {
+    "switch": true,
+    "benny": true
+  }
+}
