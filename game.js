@@ -13,11 +13,14 @@ let mode=run?.mode||'title',b=run?.b,round=run?.round||0,score=run?.score||0
 let seed=run?.seed,spare=run?.spare??true,index=-1,row,items=[]
 // Keep a round-local stack. Each snapshot precedes both placement and flow.
 let undoStack=run?.undoStack||[]
+// Older saved rounds cannot prove that Undo was never used.
+let usedUndo=run?.usedUndo??Boolean(run?.b),roundAwarded=run?.roundAwarded===true
 function canUndo(){
  return undoStack.length>0&&['row','cell','result'].includes(mode)
 }
 function undoPlacement(){
  if(!canUndo())return
+ usedUndo=true
  const previous=undoStack.pop()
  b=previous.board
  score=previous.score
@@ -157,7 +160,7 @@ function resumeMode(){
 function save(){
  try{
   localStorage.tideworksArcade=JSON.stringify({sound,best,still,scores,trained,introduced:[...introduced],
-   run:{b,undoStack,round,score,seed,spare,runId,targetSpoken,mode:resumeMode()}})
+   run:{b,undoStack,usedUndo,roundAwarded,round,score,seed,spare,runId,targetSpoken,mode:resumeMode()}})
  }catch{}
 }
 let returnMode='row'
@@ -167,6 +170,7 @@ function start(){
  round=score=0;spare=true;deal()
 }
 function deal(legacy=false,classic=false){
+ usedUndo=false;roundAwarded=false
  targetSpoken=false
  undoStack=[]
  b=level(round,seed+round*7919,legacy,classic).b
@@ -219,9 +223,14 @@ function exitToHub(){
  mode=exitReturn
 }
 let exitReturn='title'
+function commitRoundAchievement(){
+ if(roundAwarded||!b?.done||!cleared(b))return
+ roundAwarded=true
+ globalThis.PipesHubAchievements?.completed(runId,round,usedUndo)
+}
 function finish(){
  mode='result'
- if(cleared(b)){score+=points(b);bank()}
+ if(cleared(b)){score+=points(b);bank();if(!canUndo())commitRoundAchievement()}
  best=Math.max(best,score)
  tone(cleared(b)?780:118)
 }
@@ -426,8 +435,9 @@ function actions(){
   })
  }else if(mode==='result'){
   const leave=(label,run)=>{
-   if(!canUndo())return add(label,run)
-   add(label+'…',()=>{pendingResult={label,run};mode='resultConfirm'})
+   const commit=()=>{commitRoundAchievement();run()}
+   if(!canUndo())return add(label,commit)
+   add(label+'…',()=>{pendingResult={label,run:commit};mode='resultConfirm'})
   }
   if(cleared(b))leave('Next round',()=>{round++;deal()})
   else if(spare&&b.end==null)leave('Use spare · Retry',()=>{spare=false;deal(round<3&&b.w===5+round,!b.fixed)})

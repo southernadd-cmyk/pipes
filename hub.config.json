@@ -10,5 +10,39 @@
   "hubs": {
     "switch": true,
     "benny": true
-  }
+  },
+  "achievements": [
+    {
+      "id": "first-flow",
+      "title": "First Flow",
+      "description": "Complete your first puzzle.",
+      "progress": {
+        "event": "puzzle-cleared",
+        "target": 1
+      }
+    },
+    {
+      "id": "perfect-plumbing",
+      "title": "Perfect Plumbing",
+      "description": "Complete a puzzle without using Undo."
+    },
+    {
+      "id": "water-works",
+      "title": "Water Works",
+      "description": "Complete five puzzles.",
+      "progress": {
+        "event": "puzzle-cleared",
+        "target": 5
+      }
+    },
+    {
+      "id": "master-plumber",
+      "title": "Master Plumber",
+      "description": "Complete 25 puzzles.",
+      "progress": {
+        "event": "puzzle-cleared",
+        "target": 25
+      }
+    }
+  ]
 }
