@@ -109,3 +109,6 @@ During row selection, choose **Inspect board → Special tiles**. Choose the inl
 ### First appearances
 
 New board mechanics are introduced automatically before placing pipes. Each explanation stays visible and is spoken using the shared narration setting. Continue and Repeat explanation use the normal switch scan. Water does not advance. Acknowledged features are remembered across runs and reloads; Reset progress clears them.
+
+### Individual hub profiles
+When launched by a compatible hub using profile saves v1, current puzzles, Undo history, scores, practice and game options are stored separately for that player. Existing standalone progress remains under its original key. A new profile starts fresh; no existing save is copied without permission. Reset progress affects the current player's records only. Shared scan and speech preferences are still managed by the host.

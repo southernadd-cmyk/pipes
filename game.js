@@ -1,5 +1,6 @@
+const saveKey=PipesProfileStorage.browserKey(window)
 let stored={}
-try{stored=JSON.parse(localStorage.tideworksArcade||'{}')}catch{}
+try{stored=PipesProfileStorage.read(localStorage,saveKey)}catch{}
 const scan=window.NarbeScanManager,speech=window.NarbeVoiceManager
 // An explicit one-switch launch avoids requiring a second switch for setup.
 if(new URLSearchParams(location.search).get('scan')==='auto')scan.setAutoScan(true)
@@ -159,7 +160,7 @@ function resumeMode(){
 }
 function save(){
  try{
-  localStorage.tideworksArcade=JSON.stringify({sound,best,still,scores,trained,introduced:[...introduced],
+  PipesProfileStorage.write(localStorage,saveKey,{sound,best,still,scores,trained,introduced:[...introduced],
    run:{b,undoStack,usedUndo,roundAwarded,round,score,seed,spare,runId,targetSpoken,mode:resumeMode()}})
  }catch{}
 }
