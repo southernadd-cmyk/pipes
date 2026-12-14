@@ -4,6 +4,8 @@
 
 Reviewed against [Building for Benny’s Hub](https://github.com/NARBEHOUSE/Narbehouse.github.io/blob/main/bennyshub/ACCESSIBILITY.md), GitHub file blob `856908df5fba33827ce69028eec11fb72cb0a488`. The earlier Switch Edition and Switch Cab hardware results do not apply to Tideworks. This is an implementation review and automated browser test, without certification or endorsement.
 
+**Physical switch testing — 14 December 2026:** The developer tested the game using physical switch devices and reported that it works. The exact hardware models, browser, scan modes and individual speech/acceptance checks were not recorded. This confirms reported physical switch operation, not full Hub acceptance or a complete nonvisual playthrough.
+
 ## What a player can do today
 
 Space cycles and Enter selects. There is no deadline while choosing. Undo placement appears in the scan after the available rows or columns, and on a result caused by a placement. The visible Undo button also works directly. Undo returns to the previous row and restores the pipe, queue, water, reservoir, crossed sections, penalties, total, best and local rankings. It does not consume the spare. It can be repeated within the round, including after reload. Existing saves cannot undo placements made before this update.
@@ -34,7 +36,7 @@ Confirming Run water commits the layout. Undo stops there, and also at a new rou
 | P1 | §9 Visual access | **Browser tested.** Switch selection uses a 96 px tile close-up, coordinates and contrasting corner marks. Chromium checks cover 64 px controls and inspection at six viewport sizes. The base grid can still have smaller cells. | Confirm readability and contrast on physical tablets with the player. |
 | P1 | Graphics quality appendix | **Browser tested.** Shared resolver and spoken overrides. Low caps WebGL at 921,600 pixels. Scan overlay stays sharp. | Check device performance and Hub inheritance on target hardware. |
 | P2 | §§1, 8, 9 Choice design | **Pass for untimed two-key decisions.** No drag, chord, reflex or required sustained input. No Tideworks-specific exception in §8. | Preserve switch-only Undo and constant flow during scan changes. |
-| Release | §§10–13 Acceptance and attribution | **Open.** Browser simulation only. Hub scan and voice modules and their licence are included under hub/. | Record device, browser, switch configuration, speech output and an intended player’s complete playthrough. |
+| Release | §§10–13 Acceptance and attribution | **Open.** Browser simulation plus developer-reported physical switch operation (14 December 2026). Hub scan and voice modules and their licence are included under hub/. | Record device, browser, switch configuration, speech output and an intended player’s complete playthrough. |
 
 ## Reproducing the checks
 
@@ -42,13 +44,13 @@ Run `node test.cjs` for procedural deals and flow rules. With Python Playwright 
 
 Chromium tests used simulated key presses and a pointer click. They covered an empty history, replacement, multiple undos, reload, a losing placement, confirmed flush, retry, a reservoir board, a scoring placement and ranking rollback. Footer fit was checked at 320×568, 390×844, 667×375, 844×390, 768×1024, 1024×768 and 1366×768. A separate layout sweep checked 11 viewport sizes. These are geometry checks, not a readability assessment.
 
-Outstanding acceptance work includes physical switches, one-switch and two-switch player testing, iOS Switch Control, Hub embedding, actual audio routing, Electron, Raspberry Pi performance and complete nonvisual play. Address remaining P0 speech and assistance gaps before treating the game as ready for Benny.
+Outstanding acceptance work includes detailed physical switch acceptance checks, one-switch and two-switch player testing, iOS Switch Control, Hub embedding, actual audio routing, Electron, Raspberry Pi performance and complete nonvisual play. Address remaining P0 speech and assistance gaps before treating the game as ready for Benny.
 
 The tutorial browser suite uses an accelerated clock and captures requested speech text. It covers Enter-only guided practice and correction, the ten-page manual, one target announcement through three placements and Undo, and inspection with focus restoration and snapshot comparison. Audible output and player comprehension still need human verification.
 
 The Enter-only results suite (test_results.py) covers a spill, retry cancellation, reload during exit, confirmed spare use, a win, high scores, reload during advancement, Undo with ranking rollback and a confirmed next round. Run all browser checks with CHROME_BIN set to Chromium and run each test_*.py file with Python.
 
-Chromium pointer checks cover direct title actions, guided practice, a blocked inlet, touch placement, Undo, mouse capture outside Brake, a full restart interval and touch brake toggling. Physical touchscreen, switch and eye-gaze checks remain outstanding.
+Chromium pointer checks cover direct title actions, guided practice, a blocked inlet, touch placement, Undo, mouse capture outside Brake, a full restart interval and touch brake toggling. Physical touchscreen, detailed switch acceptance and eye-gaze checks remain outstanding.
 
 The settings suite checks menu order, visible graphics explanations, controls at eight viewport sizes, Enter-only reset, cancellation, reload and retained scanning and graphics settings. Erasure tests use disposable browser profiles.
 
