@@ -10,6 +10,17 @@ try{
   speech.updateSettings({ttsEnabled:stored.voice})
 }catch{}
 still=stored.still??matchMedia('(prefers-reduced-motion: reduce)').matches
+let hubDisplay=null
+function effectiveStill(){return still||hubDisplay?.reducedMotion===true}
+function receiveHubDisplay(e){
+ if(e.source!==window.parent||e.origin!==location.origin||e.data?.type!=='switch-hub-display-settings-changed')return
+ const p=e.data.settings
+ if(!p||typeof p.highContrast!=='boolean'||typeof p.largeText!=='boolean'||typeof p.reducedMotion!=='boolean'||!['yellow','cyan','white','pink'].includes(p.highlight))return
+ hubDisplay={highContrast:p.highContrast,largeText:p.largeText,reducedMotion:p.reducedMotion,highlight:p.highlight}
+ const d=document.documentElement.dataset
+ d.hubContrast=String(p.highContrast);d.hubLarge=String(p.largeText);d.hubHighlight=p.highlight
+ drawCurrent()
+}
 let mode=run?.mode||'title',b=run?.b,round=run?.round||0,score=run?.score||0
 let seed=run?.seed,spare=run?.spare??true,index=-1,row,items=[]
 // Keep a round-local stack. Each snapshot precedes both placement and flow.
@@ -242,7 +253,7 @@ function pump(){
  if(b.done)finish()
  else tone(310+b.wet.length*22)
  openScreen()
- if(mode==='pump')setTimeout(pump,still?100:340)
+ if(mode==='pump')setTimeout(pump,effectiveStill()?100:340)
 }
 // Board inspection has no execution path to place(), advance() or bank().
 const directions=['right','down','left','up']
@@ -382,7 +393,7 @@ function actions(){
   add('Text to speech · '+(speech.getSettings().ttsEnabled?'On':'Off'),()=>speech.toggleTTS())
   add('Voice · '+speech.getVoiceDisplayName(speech.getCurrentVoice()),()=>speech.cycleVoice())
   add('Graphics · '+(graphics.get().choice==='hub'?'Hub ':'')+NarbeGraphics.title(graphics.get().mode),()=>graphics.cycle(),null,'graphics')
-  add('Motion · '+(still?'Off':'On'),()=>still=!still)
+  add('Motion · '+(effectiveStill()?'Off':'On'),()=>still=!still)
   add('Auto Scan · '+(prefs.autoScan?'On — One switch':'Off — Two switches'),()=>scan.toggleAutoScan())
   add('Scan speed · '+prefs.scanInterval/1000+' s',()=>scan.cycleScanSpeed())
   add('Sound effects · '+(sound?'On':'Off'),()=>{sound=!sound;SafeAudio.setEnabled(sound)})
@@ -758,5 +769,11 @@ function drawCurrent(){
 }
 graphics.subscribe(()=>{if(mode==='options')refresh();else drawCurrent()})
 new ResizeObserver(drawCurrent).observe($('base'))
+try{
+ if(window.parent!==window&&window.parent.location.origin===location.origin&&/^\/switch\/(?:index\.html)?$/.test(window.parent.location.pathname)){
+  window.addEventListener('message',receiveHubDisplay)
+  window.parent.postMessage({type:'switch-hub-display-settings-request'},location.origin)
+ }
+}catch{}
 if(mode==='pump')pump()
 else {if(mode==='row'&&run?.b)nextIntroduction();openScreen()}
