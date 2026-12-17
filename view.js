@@ -149,7 +149,7 @@ function tube(paths,W,H,s){
   last=t
   flow.value=clock=t*.001
   renderer.render(scene,camera)
-  if(!still)frame=requestAnimationFrame(render)
+  if(!effectiveStill())frame=requestAnimationFrame(render)
  }
  render(performance.now())
 }
@@ -167,11 +167,12 @@ function grain(c,i,alpha){
 function disc(c,x,y,r,fill){
  c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fillStyle=fill;c.fill()
 }
+function boardHighlight(){return ({yellow:'#ffff00',cyan:'#00ffff',white:'#ffffff',pink:'#ff80cf'})[document.documentElement.dataset.hubHighlight]||'#ffdd63'}
 function tile(c,i,row,focus,leak){
  c.beginPath();c.roundRect(-.484,-.484,.968,.968,.065)
  c.fillStyle=gradient(c,[-.46,-.5,.43,.5],chrome);c.fill()
- c.strokeStyle=focus||row?'#ffdd63':leak?'#ff734f':'#090e12'
- c.lineWidth=focus||row?.038:.014;c.stroke()
+ c.strokeStyle=focus||row?boardHighlight():leak?'#ff734f':document.documentElement.dataset.hubContrast==='true'?'#fff':'#090e12'
+ c.lineWidth=focus||row?.055:document.documentElement.dataset.hubContrast==='true'?.035:.014;c.stroke()
  c.beginPath();c.roundRect(-.453,-.453,.906,.906,.05)
  c.fillStyle=gradient(c,[-.32,-.5,.26,.52],focus?['#ffe58a','#edac37']:row?['#876125','#51330d']:['#40525a','#283b43','#14232a'])
  c.fill();grain(c,i,.82)
@@ -367,7 +368,7 @@ function draw(b,mode,selected,target=null,introduction=[]){
     c.rotate(Math.PI/2)
     c.beginPath();c.moveTo(-.45,-.22);c.lineTo(-.45,-.45);c.lineTo(-.22,-.45)
     c.strokeStyle='#061015';c.lineWidth=.105;c.stroke()
-    c.strokeStyle='#fff';c.lineWidth=.052;c.stroke()
+    c.strokeStyle=focus?boardHighlight():'#fff';c.lineWidth=.052;c.stroke()
    }
    c.restore()
   }
@@ -407,7 +408,7 @@ function draw(b,mode,selected,target=null,introduction=[]){
   }
   paths.at(-1).push([x,y])
  }
- const key=JSON.stringify([paths,w,h,still,graphics.get().mode])
+ const key=JSON.stringify([paths,w,h,effectiveStill(),graphics.get().mode])
  if(!renderer){
   for(const pts of paths){
   c.setLineDash([]);c.beginPath();c.moveTo(...pts[0])

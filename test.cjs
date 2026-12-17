@@ -122,3 +122,18 @@ assert.match(source,/PipesProfileStorage\.read\(localStorage,saveKey\)/);
 assert.match(source,/PipesProfileStorage\.write\(localStorage,saveKey,/);
 assert.doesNotMatch(source,/localStorage\.tideworksArcade/);
 console.log('Profile save isolation and legacy preservation passed');
+
+// HUB-A02e: validate the actual message receiver and preserve the local motion setting.
+{
+ const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+ const source=fs.readFileSync(require('node:path').join(__dirname,'game.js'),'utf8');
+ const block=source.slice(source.indexOf('let hubDisplay=null'),source.indexOf('let mode=run?.mode'));
+ const parent={},document={documentElement:{dataset:{}}};let draws=0;
+ const ctx={window:{parent},document,location:{origin:'https://example.test'},still:false,drawCurrent:()=>draws++};
+ vm.runInNewContext(block+';this.receive=receiveHubDisplay;this.motion=effectiveStill;',ctx);
+ const msg={source:parent,origin:ctx.location.origin,data:{type:'switch-hub-display-settings-changed',settings:{highContrast:true,largeText:true,reducedMotion:true,highlight:'pink'}}};
+ ctx.receive({...msg,source:{}});ctx.receive({...msg,origin:'https://other.test'});ctx.receive({...msg,data:{...msg.data,settings:{...msg.data.settings,highlight:'invalid'}}});assert.equal(draws,0);
+ ctx.receive(msg);assert.equal(ctx.motion(),true);assert.equal(ctx.still,false);assert.equal(document.documentElement.dataset.hubHighlight,'pink');
+ ctx.receive({...msg,data:{...msg.data,settings:{highContrast:false,largeText:false,reducedMotion:false,highlight:'cyan'}}});assert.equal(ctx.motion(),false);assert.equal(document.documentElement.dataset.hubHighlight,'cyan');
+ console.log('PASS temporary hub display settings');
+}
