@@ -1,24 +1,51 @@
-"""Native keyboard path, using a real same-origin Hub-shaped parent and real game."""
+"""Native keyboard regression for source or published game with a same-origin test parent."""
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from os import getenv
 from pathlib import Path
 from threading import Thread
+from urllib.parse import urlsplit, urlencode
+import re
+from time import sleep
 from playwright.sync_api import sync_playwright
+
+
+live = getenv('PIPES_LIVE_URL')
+release = getenv('GITHUB_SHA', '') if live else ''
+if live:
+    # Only test the published game; all game scripts/assets come from Pages.
+    assert live == 'https://southernadd-cmyk.github.io/pipes/', live
+    assert not release or re.fullmatch(r'[a-f0-9]{40}', release), release
+    parsed = urlsplit(live)
+    url = f'{parsed.scheme}://{parsed.netloc}'
+    game_path = parsed.path
+else:
+    game_path = '/index.html'
+
+
+def game_url(flag=True, duplicate=False):
+    pairs = [('hubKeyboard', '1')] if flag else []
+    if duplicate:
+        pairs.append(('hubKeyboard', '1'))
+    if release:
+        pairs.append(('release', release))
+    return game_path + ('?' + urlencode(pairs) if pairs else '')
+
+
+def fixture_html(path):
+    source = game_url('noFlag' not in path, 'duplicate' in path).replace('&', '&amp;')
+    return f"""<!doctype html><html lang="en"><style>html,body{{margin:0}}iframe{{display:block;width:100%;height:calc(100vh - 48px);border:0}}</style>
+<button id="before">Before game</button><iframe title="Oh No, Pipes!" src="{source}"></iframe><button id="after">Back to Hub</button>
+<script>window.addEventListener('message',e=>{{const f=document.querySelector('iframe');if(e.origin===location.origin&&e.source===f?.contentWindow&&e.data?.action==='focusBackButton'){{f.remove();document.querySelector('#after').focus()}}}})</script></html>"""
 
 
 class Fixture(SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.path.split('?')[0] in ('/switch/', '/switch/index.html', '/other/'):
-            duplicate = '&hubKeyboard=1' if 'duplicate' in self.path else ''
-            flag = '' if 'noFlag' in self.path else '?hubKeyboard=1'+duplicate
-            body = f"""<!doctype html><html lang="en"><style>html,body{{margin:0}}iframe{{display:block;width:100%;height:calc(100vh - 48px);border:0}}</style>
-<button id="before">Before game</button><iframe title="Oh No, Pipes!" src="/index.html{flag}"></iframe><button id="after">Back to Hub</button>
-<script>window.addEventListener('message',e=>{{const f=document.querySelector('iframe');if(e.origin===location.origin&&e.source===f?.contentWindow&&e.data?.action==='focusBackButton'){{f.remove();document.querySelector('#after').focus()}}}})</script></html>""".encode()
             self.send_response(200)
             self.send_header('Content-Type', 'text/html')
             self.end_headers()
-            self.wfile.write(body)
+            self.wfile.write(fixture_html(self.path).encode())
         else:
             super().do_GET()
 
@@ -26,14 +53,33 @@ class Fixture(SimpleHTTPRequestHandler):
         pass
 
 
-server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Fixture, directory=Path(__file__).parent))
-Thread(target=server.serve_forever, daemon=True).start()
-url = f'http://127.0.0.1:{server.server_port}'
+server = None
+if not live:
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Fixture, directory=Path(__file__).parent))
+    Thread(target=server.serve_forever, daemon=True).start()
+    url = f'http://127.0.0.1:{server.server_port}'
 
 try:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=getenv('CHROME_BIN'), args=['--disable-webgl'])
-        page = browser.new_page(viewport={'width': 1024, 'height': 768})
+        page = browser.new_page(viewport={'width': 1024, 'height': 768}, service_workers='block')
+        if live:
+            # Only intercept the fixture parent paths. The iframe, manifest and
+            # every game asset are fetched from the published release unchanged.
+            pattern = re.compile(re.escape(url) + r'/(?:switch/(?:index\.html)?|other/)(?:\?.*)?$')
+            page.route(pattern, lambda route: route.fulfill(status=200, content_type='text/html', body=fixture_html(route.request.url)))
+            # Pages/CDN propagation can lag deployment briefly. Require the new
+            # manifest and the exact published game.js release stamp before playing.
+            query = '?' + urlencode({'release': release}) if release else ''
+            for attempt in range(12):
+                manifest = page.request.get(live+'hub.config.json'+query, timeout=15000, max_redirects=0)
+                html = page.request.get(live+query, timeout=15000, max_redirects=0)
+                if manifest.ok and html.ok and manifest.json().get('keyboardNavigation') == 1:
+                    if not release or f'game.js?v={release}' in html.text():
+                        break
+                sleep(5)
+            else:
+                raise AssertionError('Published keyboard capability or release-stamped game has not appeared')
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
         page.goto(url+'/switch/')
@@ -128,7 +174,7 @@ try:
         focus('Exit to Hub')
         page.keyboard.press('Enter')
         page.wait_for_function("document.activeElement.id==='after'")
-        for path in ['/index.html?hubKeyboard=1','/other/','/switch/?duplicate','/switch/?noFlag']:
+        for path in [game_url(),'/other/','/switch/?duplicate','/switch/?noFlag']:
             page.goto(url+path)
             f=page.frames[-1]
             assert f.evaluate('window.pipesKeyboardNavigation===false'), path
@@ -138,4 +184,5 @@ try:
         print('Native key entry, reverse Tab, Space/Enter, practice, placement/Undo, inspection, options, completion, layout, exit focus and opt-in isolation passed')
         browser.close()
 finally:
-    server.shutdown()
+    if server:
+        server.shutdown()
