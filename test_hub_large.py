@@ -27,4 +27,32 @@ with sync_playwright() as pw:
     page.evaluate("()=>{mode='options';openScreen()}")
     check()
     assert not errors,errors
+
+    # The 640×360 outer hub has a 632×310 iframe. Exercise both display
+    # preference states and verify that Space and Enter remain actionable.
+    for width,height in [(632,310),(632,304),(640,360)]:
+        for large in [False,True]:
+            compact=browser.new_page(viewport={'width':width,'height':height})
+            compact.goto(Path(__file__).with_name('index.html').resolve().as_uri())
+            compact.evaluate("""large=>{const d=document.documentElement.dataset;
+              d.hubLarge=String(large);d.hubContrast=String(large);d.hubHighlight='cyan';}""",large)
+            compact.locator('#menu button').first.wait_for(state='visible')
+            compact.evaluate('document.fonts.ready')
+            result=compact.evaluate("""()=>({
+              viewport:[innerWidth,innerHeight],
+              scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],
+              controls:[...document.querySelectorAll('#menu button,footer button:not([hidden])')].map(b=>{
+                const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+                const range=document.createRange();range.selectNodeContents(b);
+                const text=range.getBoundingClientRect();
+                return {name:b.innerText,rect:[r.x,r.y,r.width,r.height],
+                  fits:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,
+                  hit:!!hit&&(b===hit||b.contains(hit)),target:r.width>=44&&r.height>=44,
+                  textFits:text.left>=r.left-1&&text.top>=r.top-1&&text.right<=r.right+1&&text.bottom<=r.bottom+1};
+              })
+            })""")
+            assert len(result['controls'])>=7,(width,height,large,result)
+            assert all(c['fits'] and c['hit'] and c['target'] and c['textFits'] for c in result['controls']),(width,height,large,result)
+            assert result['scroll'][0]<=width+1 and result['scroll'][1]<=height+1,(width,height,large,result)
+            compact.close()
     browser.close()
