@@ -2,8 +2,9 @@ const saveKey=PipesProfileStorage.browserKey(window)
 let stored={}
 try{stored=PipesProfileStorage.read(localStorage,saveKey)}catch{}
 const scan=window.NarbeScanManager,speech=window.NarbeVoiceManager
+const keyboardNavigation=window.pipesKeyboardNavigation===true
 // An explicit one-switch launch avoids requiring a second switch for setup.
-if(new URLSearchParams(location.search).get('scan')==='auto')scan.setAutoScan(true)
+if(!keyboardNavigation&&new URLSearchParams(location.search).get('scan')==='auto')scan.setAutoScan(true)
 let {sound=true,best=0,run}=stored
 try{
  if(typeof stored.voice==='boolean'&&!localStorage.getItem('narbe-voice-settings'))
@@ -72,8 +73,8 @@ function scoreboard(){
 }
 // A training board is disposable. Keep the live deal, undo and scores untouched.
 const lessons=[
- ['Switches','Two switches: tap Space to move, Enter to choose. Hold Space to go back. The blank step lets you rest.'],
- ['One switch','Enable Auto Scan in Options. Wait for the highlight and tap Enter. If parked, press Enter once to start scanning.'],
+ keyboardNavigation?['Keyboard','Tab moves forward, Shift+Tab moves back. Enter or Space activates the focused button. Choose Next choices to see more.']:['Switches','Two switches: tap Space to move, Enter to choose. Hold Space to go back. The blank step lets you rest.'],
+ keyboardNavigation?['Switch mode','To use switch scanning, return to the Hub and launch the game in switch mode. Your scan settings remain saved.']:['One switch','Enable Auto Scan in Options. Wait for the highlight and tap Enter. If parked, press Enter once to start scanning.'],
  ['Read the queue','Place the gold piece first. The next four follow left to right. You cannot rotate a piece. Park spare shapes on unused tiles.'],
  ['Connect openings','Water leaves the orange arrow. Match both openings. An elbow turns water. A cross carries it straight along either axis.'],
  ['Build ahead','Select a row and then a column. Gold previews the pipe. Use Undo to take back placements. Wet pipes and marked pipes lock.'],
@@ -394,8 +395,10 @@ function actions(){
   add('Voice · '+speech.getVoiceDisplayName(speech.getCurrentVoice()),()=>speech.cycleVoice())
   add('Graphics · '+(graphics.get().choice==='hub'?'Hub ':'')+NarbeGraphics.title(graphics.get().mode),()=>graphics.cycle(),null,'graphics')
   add('Motion · '+(effectiveStill()?'Off':'On'),()=>still=!still)
-  add('Auto Scan · '+(prefs.autoScan?'On — One switch':'Off — Two switches'),()=>scan.toggleAutoScan())
-  add('Scan speed · '+prefs.scanInterval/1000+' s',()=>scan.cycleScanSpeed())
+  if(!keyboardNavigation){
+   add('Auto Scan · '+(prefs.autoScan?'On — One switch':'Off — Two switches'),()=>scan.toggleAutoScan())
+   add('Scan speed · '+prefs.scanInterval/1000+' s',()=>scan.cycleScanSpeed())
+  }
   add('Sound effects · '+(sound?'On':'Off'),()=>{sound=!sound;SafeAudio.setEnabled(sound)})
   add('Reset progress…',()=>mode='resetConfirm')
   add('Back',()=>mode=returnMode)
@@ -478,10 +481,10 @@ function copy(){
  case 'tally':return ['Score details',win?'Banked '+points(b):'No points banked',
   'Flow '+n*100+' · Extra '+Math.max(0,n-b.goal)*50+' · Specials '+b.bonus+' · Clear '+(win?500:0)+' · Replaced −'+b.penalty+' · Unused −'+waste(b)]
  case 'title':return trained?['Endless arcade','Feed the flow','Keep the water moving. Play as many rounds as you like.']:
-  ['Welcome','Connect the pipes',scan.getSettings().autoScan?'Wait for How to play and tap Enter for guided practice. Start game skips practice.':'Tap Space to highlight How to play, then Enter to practise. Start game skips practice.']
+  ['Welcome','Connect the pipes',keyboardNavigation?'Tab to How to play and activate for guided practice. Start game skips practice.':scan.getSettings().autoScan?'Wait for How to play and tap Enter for guided practice. Start game skips practice.':'Tap Space to highlight How to play, then Enter to practise. Start game skips practice.']
  case 'resetConfirm':return ['Reset progress','Erase progress?','This erases your current game, Undo history, practice completion and high scores. Your settings stay. Choose Back to cancel.']
  case 'options':if(items[index]?.id==='graphics')return ['Settings','Graphics',graphics.label()]
-  return ['Settings','Options','Select Auto Scan for one switch. Scan speed runs from 1 to 5 seconds.']
+  return ['Settings','Options',keyboardNavigation?'Keyboard navigation is active. Switch scanning preferences are unchanged.':'Select Auto Scan for one switch. Scan speed runs from 1 to 5 seconds.']
  case 'pause':return ['Paused','Game paused',items[index]?.run===requestHelp?'Ask for help aloud twice, even if speech is off. This does not send a message.':'Choose Continue to resume. Options changes speech, scanning and sound without leaving this game.']
  case 'exitConfirm':return ['Exit game','Return to Hub?','Your game is saved on this device. Select Back to stay.']
  case 'restartConfirm':return ['Restart','Start over?','Restarting clears your current game and Undo history. Your high scores stay saved.']
@@ -533,9 +536,9 @@ function paint(){
  $('spare').textContent=training?'Practice only':board.end!=null?'OUT · No retry':spare?'◆ Spare available':'◇ Spare used'
  const panel=$('panel')
  const host=mode==='title'?$('menu'):panel
- const showPanel=['inspect','specialGroups','options','pause','resetConfirm','restartConfirm','exitConfirm','quit','resultConfirm','check'].includes(mode)
+ const showPanel=!keyboardNavigation&&['inspect','specialGroups','options','pause','resetConfirm','restartConfirm','exitConfirm','quit','resultConfirm','check'].includes(mode)
  panel.hidden=!showPanel
- if(showPanel||mode==='title'){
+ if(!keyboardNavigation&&(showPanel||mode==='title')){
   // Keep each button mounted while Auto Scan moves the highlight.
   if(host.dataset.screen!==mode){
    host.replaceChildren()
@@ -575,6 +578,95 @@ function paint(){
 const HOLD_MS=650
 let controller,pressed=null,reverseTimer,braking=false
 const parentFocus=new Map()
+// Conventional keyboard actions use the same game transitions, not a
+// second copy of the rules. Only the visible native page participates in Tab.
+function createKeyboardController(){
+ let list=[],choicePage=0,capacity=0,suspended=false,generation=0,rendering=false
+ const host=$('keyboardActions'),pages=$('keyboardPages'),previous=$('keyboardPrevious'),next=$('keyboardNext')
+ const perPage=()=>innerHeight<500?4:6
+ const focusId=()=>document.activeElement?.dataset.pipesChoice
+ function label(a){
+  if(mode==='scores'&&a.label.startsWith('Read rank')){
+   const rank=Number(a.label.split(' ').at(-1)),entry=scores[rank-1]
+   if(entry)return a.label+'. '+entry.score+' points. '+(entry.round?'Cleared round '+entry.round+'. '+entry.date:'Earlier best.')
+  }
+  if(mode==='cell'&&a.value!=null)return a.label+'. '+names[b.deck[b.used]]+'. '+describeCell(a.value)
+  if(mode==='practiceCell'&&a.value!=null)return a.label+'. '+names[demo.deck[demo.used]]+'. Row '+(practiceRow+1)
+  const detail=spoken(a)
+  return detail===a.label?a.label:a.label+'. '+detail
+ }
+ function clearFocus(){
+  if(index!==-1){index=-1;paint()}
+ }
+ function focused(i){
+  if(i===index)return
+  index=i;paint()
+  if(!rendering&&list[i])speech.speak(label(list[i]))
+ }
+ function render(keep,move,preferredPage=choicePage){
+  const epoch=++generation
+  capacity=perPage()
+  const count=Math.max(1,Math.ceil(list.length/capacity))
+  const selected=list.findIndex(a=>a.id===keep)
+  choicePage=selected>=0?Math.floor(selected/capacity):Math.min(Math.max(0,preferredPage),count-1)
+  const first=choicePage*capacity
+  rendering=true
+  index=-1
+  host.replaceChildren(...list.slice(first,first+capacity).map((a,j)=>{
+   const button=document.createElement('button')
+   button.type='button';button.textContent=a.label
+   button.dataset.pipesChoice=a.id
+   button.setAttribute('aria-label',label(a))
+   button.addEventListener('focus',()=>{if(epoch===generation)focused(first+j)})
+   button.addEventListener('click',()=>{if(epoch===generation&&!suspended){focused(first+j);activate(a)}})
+   return button
+  }))
+  previous.disabled=choicePage===0
+  next.disabled=choicePage>=count-1
+  pages.hidden=count<=1
+  $('keyboardPageLabel').textContent=(choicePage+1)+' / '+count
+  if(move){
+   const button=Array.from(host.children).find(e=>e.dataset.pipesChoice===keep)||host.firstElementChild
+   if(button)button.focus()
+   else {$('brief').tabIndex=-1;$('brief').focus()}
+  }
+  rendering=false
+  paint()
+ }
+ function changePage(delta){
+  if(suspended)return
+  const count=Math.max(1,Math.ceil(list.length/capacity))
+  const wanted=Math.min(Math.max(0,choicePage+delta),count-1)
+  if(wanted!==choicePage){render(null,true,wanted);api.announceCurrent()}
+ }
+ previous.onclick=()=>changePage(-1);next.onclick=()=>changePage(1)
+ document.addEventListener('focusout',()=>queueMicrotask(()=>{
+  if(!document.activeElement?.dataset.pipesChoice)clearFocus()
+ }))
+ window.addEventListener('blur',clearFocus)
+ const api={
+  getState:()=>({index,suspended,parked:false,braked:false}),
+  setSuspended(value){suspended=value},
+  setInputHeld(){},
+  open(nextList,opts={}){list=nextList;render(opts.restoreId,document.hasFocus(),0)},
+  setItems(nextList){
+   const keep=focusId(),hadFocus=document.hasFocus()&&$('keyboardControls').contains(document.activeElement)
+   list=nextList;render(keep,hadFocus)
+  },
+  announceCurrent(intro=''){
+   const a=list[index],message=[intro,a?label(a):''].filter(Boolean).join('. ')
+   if(message)speech.speak(message)
+  },
+  resize(){
+   if(perPage()===capacity)return
+   const keep=focusId(),move=document.hasFocus()&&$('keyboardControls').contains(document.activeElement)
+   render(keep,move)
+  },
+  // Scanner controls are hidden and never driven in this session.
+  step(){},select(){},brakePress(){return false},brakeRelease(){}
+ }
+ return api
+}
 function spoken(item){
  if(item.id==='graphics')return graphics.label()
  if((mode==='readCell'||mode==='readSpecial')&&item.value!=null)return describeCell(item.value)
@@ -599,9 +691,13 @@ function openScreen(restoreId=null,notice=''){
     mode==='cell'?['Row '+(row+1)+'. Choose column']:
     [$('task').textContent,$('help').textContent]
    if(controller.getState().parked)intro.push('Parked. Press Enter to start scanning')
-   else if(mode==='title')intro.push(scan.getSettings().autoScan?'One switch. Enter selects.':'Space scans. Enter selects.')
+   else if(mode==='title')intro.push(keyboardNavigation?'Tab moves. Enter or Space selects.':scan.getSettings().autoScan?'One switch. Enter selects.':'Space scans. Enter selects.')
    controller.announceCurrent([notice,...intro].filter(Boolean).join('. '))
   }
+ }
+ if(keyboardNavigation){
+  const status=[$('task').textContent,mode==='row'||mode==='cell'?$('piece').textContent:'',mode==='row'||mode==='cell'?$('pressure').textContent:'',notice].filter(Boolean).join('. ')
+  if($('keyboardStatus').textContent!==status)$('keyboardStatus').textContent=status
  }
  save()
 }
@@ -653,6 +749,7 @@ function reverse(){
  reverseTimer=setTimeout(reverse,scan.getScanInterval())
 }
 function down(e){
+ if(keyboardNavigation){if(e.repeat&&['Enter','NumpadEnter','Space'].includes(e.code)&&e.target?.closest?.('button'))e.preventDefault();return}
  if(!['Space','Enter','NumpadEnter'].includes(e.code))return
  e.preventDefault()
  if(e.repeat||pressed||pointerHold||mode==='pump'||controller.getState().suspended)return
@@ -662,6 +759,7 @@ function down(e){
  if(e.code==='Space')reverseTimer=setTimeout(reverse,HOLD_MS)
 }
 function up(e){
+ if(keyboardNavigation)return
  if(!['Space','Enter','NumpadEnter'].includes(e.code))return
  e.preventDefault()
  if(!pressed||pressed.key!==e.code)return
@@ -674,6 +772,7 @@ function up(e){
  }else controller.select()
 }
 function pointer(action){
+ if(keyboardNavigation)return
  if(mode==='pump'||pressed||pointerHold)return
  if(action==='undo'){if(canUndo())activate({run:undoPlacement,label:'Undo placement',id:'undo'})}
  else if(action==='go')controller.select()
@@ -681,7 +780,7 @@ function pointer(action){
  else controller.brakeRelease()
 }
 if(!b)b=level(0,477).b
-controller=scan.createChoiceScan({
+controller=keyboardNavigation?createKeyboardController():scan.createChoiceScan({
  choice:true,holdThreshold:HOLD_MS,statusHost:$('parkHost'),
  getElement:()=>$('choice'),getLabel:spoken,
  onHighlight(item,state){
@@ -694,6 +793,7 @@ controller=scan.createChoiceScan({
  },
  onSelect:activate
 })
+if(keyboardNavigation){$('keyboardControls').hidden=false;window.addEventListener('resize',()=>controller.resize())}
 scan.subscribe(refresh)
 speech.onSettingsChange(refresh)
 NarbePlatform.lifecycle.onActivity(active=>{if(!active)cancelInput()})
