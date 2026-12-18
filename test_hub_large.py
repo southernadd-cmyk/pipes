@@ -2,6 +2,22 @@
 from pathlib import Path
 from os import getenv
 from playwright.sync_api import sync_playwright
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from functools import partial
+from threading import Thread
+
+class HubFrameHandler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path=='/switch/':
+            self.send_response(200)
+            self.send_header('Content-Type','text/html')
+            self.end_headers()
+            self.wfile.write(b'<!doctype html><style>html,body{margin:0;width:100%;height:100%;overflow:hidden}iframe{display:block;width:100%;height:100%;border:0}</style><iframe src="/index.html"></iframe>')
+        else:
+            super().do_GET()
+
+server=ThreadingHTTPServer(('127.0.0.1',0),partial(HubFrameHandler,directory=str(Path(__file__).resolve().parent)))
+Thread(target=server.serve_forever,daemon=True).start()
 
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=getenv('CHROME_BIN'),args=['--disable-webgl'])
@@ -33,12 +49,14 @@ with sync_playwright() as pw:
     for width,height in [(632,310),(632,304),(640,360)]:
         for large in [False,True]:
             compact=browser.new_page(viewport={'width':width,'height':height})
-            compact.goto(Path(__file__).with_name('index.html').resolve().as_uri())
-            compact.evaluate("""large=>{const d=document.documentElement.dataset;
+            compact.goto(f'http://127.0.0.1:{server.server_port}/switch/')
+            frame=compact.frame_locator('iframe')
+            frame.locator('#menu button').first.wait_for(state='visible')
+            child=compact.frames[1]
+            child.evaluate("""large=>{const d=document.documentElement.dataset;
               d.hubLarge=String(large);d.hubContrast=String(large);d.hubHighlight='cyan';}""",large)
-            compact.locator('#menu button').first.wait_for(state='visible')
-            compact.evaluate('document.fonts.ready')
-            result=compact.evaluate("""()=>({
+            child.evaluate('document.fonts.ready')
+            result=child.evaluate("""()=>({
               viewport:[innerWidth,innerHeight],
               scroll:[document.documentElement.scrollWidth,document.documentElement.scrollHeight],
               controls:[...document.querySelectorAll('#menu button,footer button:not([hidden])')].map(b=>{
@@ -51,8 +69,11 @@ with sync_playwright() as pw:
                   textFits:text.left>=r.left-1&&text.top>=r.top-1&&text.right<=r.right+1&&text.bottom<=r.bottom+1};
               })
             })""")
+            assert any('Exit game' in c['name'] for c in result['controls']),(width,height,large,result)
             assert len(result['controls'])>=7,(width,height,large,result)
             assert all(c['fits'] and c['hit'] and c['target'] and c['textFits'] for c in result['controls']),(width,height,large,result)
             assert result['scroll'][0]<=width+1 and result['scroll'][1]<=height+1,(width,height,large,result)
             compact.close()
     browser.close()
+server.shutdown()
+server.server_close()
