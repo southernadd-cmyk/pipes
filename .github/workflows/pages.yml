@@ -45,3 +45,20 @@ jobs:
         id: publish
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+  live-keyboard:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install browser driver
+        run: |
+          python -m pip install playwright==1.56.0
+          echo "CHROME_BIN=$(which google-chrome)" >> "$GITHUB_ENV"
+      - name: Verify published keyboard capability and real game journey
+        env:
+          PIPES_LIVE_URL: https://southernadd-cmyk.github.io/pipes/
+        run: python test_keyboard.py
