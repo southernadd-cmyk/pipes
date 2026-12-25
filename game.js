@@ -73,8 +73,8 @@ function scoreboard(){
 }
 // A training board is disposable. Keep the live deal, undo and scores untouched.
 const lessons=[
- keyboardNavigation?['Keyboard','Tab moves forward, Shift+Tab moves back. Enter or Space activates the focused button. Choose Next choices to see more.']:['Switches','Two switches: tap Space to move, Enter to choose. Hold Space to go back. The blank step lets you rest.'],
- keyboardNavigation?['Switch mode','To use switch scanning, return to the Hub and launch the game in switch mode. Your scan settings remain saved.']:['One switch','Enable Auto Scan in Options. Wait for the highlight and tap Enter. If parked, press Enter once to start scanning.'],
+ keyboardNavigation?['Keyboard','Tab moves forward, Shift+Tab moves back. Enter or Space activates the focused button. Choose Next choices to see more.']:['Switches','Two switches: the Next switch moves, the Select switch chooses. Hold Next to go back. The blank step lets you rest.'],
+ keyboardNavigation?['Switch mode','To use switch scanning, return to the Hub and launch the game in switch mode. Your scan settings remain saved.']:['One switch','Enable Auto Scan in Options. Wait for the highlight and press your switch to choose. If parked, press your switch once to start scanning.'],
  ['Read the queue','Place the gold piece first. The next four follow left to right. You cannot rotate a piece. Park spare shapes on unused tiles.'],
  ['Connect openings','Water leaves the orange arrow. Match both openings. An elbow turns water. A cross carries it straight along either axis.'],
  ['Build ahead','Select a row and then a column. Gold previews the pipe. Use Undo to take back placements. Wet pipes and marked pipes lock.'],
@@ -481,7 +481,7 @@ function copy(){
  case 'tally':return ['Score details',win?'Banked '+points(b):'No points banked',
   'Flow '+n*100+' · Extra '+Math.max(0,n-b.goal)*50+' · Specials '+b.bonus+' · Clear '+(win?500:0)+' · Replaced −'+b.penalty+' · Unused −'+waste(b)]
  case 'title':return trained?['Endless arcade','Feed the flow','Keep the water moving. Play as many rounds as you like.']:
-  ['Welcome','Connect the pipes',keyboardNavigation?'Tab to How to play and activate for guided practice. Start game skips practice.':scan.getSettings().autoScan?'Wait for How to play and tap Enter for guided practice. Start game skips practice.':'Tap Space to highlight How to play, then Enter to practise. Start game skips practice.']
+  ['Welcome','Connect the pipes',keyboardNavigation?'Tab to How to play and activate for guided practice. Start game skips practice.':scan.getSettings().autoScan?'Wait for How to play to highlight and press your switch for guided practice. Start game skips practice.':'Use the Next switch to highlight How to play, then the Select switch to practise. Start game skips practice.']
  case 'resetConfirm':return ['Reset progress','Erase progress?','This erases your current game, Undo history, practice completion and high scores. Your settings stay. Choose Back to cancel.']
  case 'options':if(items[index]?.id==='graphics')return ['Settings','Graphics',graphics.label()]
   return ['Settings','Options',keyboardNavigation?'Keyboard navigation is active. Switch scanning preferences are unchanged.':'Select Auto Scan for one switch. Scan speed runs from 1 to 5 seconds.']
@@ -560,9 +560,11 @@ function paint(){
  $('pressure').textContent=board.done?'Stopped':board.hold?'Pause '+board.hold:board.used<board.delay?'Starts in '+(board.delay-board.used)+(board.delay-board.used===1?' tile':' tiles'):'1 per tile'
  const auto=scan.getSettings().autoScan
  const paused=document.body.classList.contains('parked')
- const hint=paused?'Enter to start scanning':auto?'Scanning…':'Space to scan'
+ const hint=paused?'Press your switch to start scanning':auto?'Wait for the highlight · Press your switch to choose':'Next switch moves · Select switch chooses'
  $('actionText').textContent=action?.label||(mode==='pump'?'Flowing…':hint)
- $('nextText').textContent=auto&&scan.getSettings().spaceBrake?'Brake':'Next'
+ $('nextText').textContent=auto&&scan.getSettings().spaceBrake?'Pause scan':'Next'
+ $('nextRole').hidden=auto
+ $('goRole').textContent=auto?'YOUR SWITCH':'SELECT SWITCH'
  $('goText').textContent=paused?'Resume':'Confirm'
  $('titleHint').textContent=hint
  $('stepMode').textContent=auto?'One switch':'Two switches'
@@ -690,8 +692,8 @@ function openScreen(restoreId=null,notice=''){
     [first?'Fill '+b.goal+' pipes'+(b.end!=null?' then reach OUT':''):'',$('piece').textContent,$('pressure').textContent]:
     mode==='cell'?['Row '+(row+1)+'. Choose column']:
     [$('task').textContent,$('help').textContent]
-   if(controller.getState().parked)intro.push('Parked. Press Enter to start scanning')
-   else if(mode==='title')intro.push(keyboardNavigation?'Tab moves. Enter or Space selects.':scan.getSettings().autoScan?'One switch. Enter selects.':'Space scans. Enter selects.')
+   if(controller.getState().parked)intro.push('Parked. Press your switch to start scanning')
+   else if(mode==='title')intro.push(keyboardNavigation?'Tab moves. Enter or Space selects.':scan.getSettings().autoScan?'One switch. Wait for the highlight and press your switch to choose.':'Next switch moves. Select switch chooses.')
    controller.announceCurrent([notice,...intro].filter(Boolean).join('. '))
   }
  }

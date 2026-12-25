@@ -33,8 +33,8 @@ h1,p{margin:0}h1{font-size:1.52em;line-height:1.05}p{color:#e1eae8;line-height:1
 #choice:before{content:'▶︎ ';font-size:.8em}
 button{flex:1;background:linear-gradient(#45575c,#233338);border:2px solid #77878b;box-shadow:0 4px #080f11,inset 0 1px #abc0c2;color:#fff;font:inherit;padding:.48em .1em;border-radius:.35em;cursor:pointer}
 button:active{transform:translateY(2px)}
-kbd{display:block;color:var(--ice);font:900 .85em system-ui;letter-spacing:.08em}
-#go kbd{color:var(--gold)}
+.switch-role[hidden]{display:none!important}.switch-role{display:block;color:var(--ice);font:900 .85em system-ui;letter-spacing:.08em}
+#go .switch-role{color:var(--gold)}
 #splash,#menu{display:none}
 body[data-mode=title] #splash{display:flex;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(#0003,#021012dc 40% 59%,#0003);text-align:center}
 #logo{font-size:min(10.2vw,15vh);transform:rotate(-5deg);-webkit-text-stroke:.014em #48270b;filter:drop-shadow(0 .07em .04em #000)}
@@ -75,7 +75,7 @@ body[data-mode=title] #menu{display:grid;gap:.4em}
  #brief,#choice,#menu,footer{grid-column:1/-1}
  #brief{display:block}h1{display:inline;font-size:1.09em}small{margin-right:.6em}p{margin-top:.25em}
  #choice{font-size:1.08em;padding:.35em}
- kbd{display:inline;margin-right:.6em}
+ .switch-role{display:inline;margin-right:.6em}
  body[data-mode=title] #display{grid-column:1/-1}
  #menu button{font-size:1em;padding:.35em}
  #logo{font-size:min(15vw,9vh)}
@@ -95,7 +95,7 @@ footer button{min-width:0;line-height:1.1}
 #undo:disabled{color:#b6c4c8;background:#18252b;border-style:dashed;box-shadow:none}
 #undo.selected{outline:3px solid #fff;background:var(--gold);color:#091419}
 @media(min-height:600px){footer button{min-height:64px}}
-@media(max-aspect-ratio:6/5){footer kbd{display:block;margin:0}}
+@media(max-aspect-ratio:6/5){footer .switch-role{display:block;margin:0}}
 @media(min-aspect-ratio:6/5) and (max-height:560px){footer{gap:3px}footer button{font-size:.93em}}
 #parkHost{position:absolute;z-index:3;right:1em;top:.3em;color:#101918}
 .narbe-scan-status-badge{background:var(--gold);padding:.15em .5em;border:2px solid black}
@@ -151,7 +151,7 @@ body[data-mode=specialIntro] #help{color:#fff;font-weight:700}
 :root[data-hub-large=true] :is(#panel,#menu){font-size:1.1em}
 :root[data-hub-contrast=true] :is(main,aside,#display,#brief,#panel:not([hidden]),#rack){background:#000;color:#fff;box-shadow:none;text-shadow:none}
 :root[data-hub-contrast=true] :is(#menu button,#panel button,footer button){background:#000;color:#fff;border:2px solid #fff;box-shadow:none}
-:root[data-hub-contrast=true] :is(p,small,strong,#score,#pressure,#labels,kbd,#spare){color:#fff;text-shadow:none}
+:root[data-hub-contrast=true] :is(p,small,strong,#score,#pressure,#labels,.switch-role,#spare){color:#fff;text-shadow:none}
 :root[data-hub-highlight=yellow]{--hub-focus:#ffff00}
 :root[data-hub-highlight=cyan]{--hub-focus:#00ffff}
 :root[data-hub-highlight=white]{--hub-focus:#fff}
@@ -250,7 +250,7 @@ body[data-mode=specialIntro] #help{color:#fff;font-weight:700}
  <p id="keyboardHint">Tab / Shift+Tab · Enter / Space</p>
  <span id="keyboardStatus" role="status" aria-live="polite"></span>
  </div>
- <footer><button id="next"><kbd>SPACE</kbd><span id="nextText">Next</span></button><button id="undo" aria-label="Undo placement" hidden disabled>↶ Undo</button><button id="go"><kbd>ENTER</kbd><span id="goText">Confirm</span></button></footer>
+ <footer><button id="next"><span class="switch-role" id="nextRole">NEXT SWITCH</span><span id="nextText">Next</span></button><button id="undo" aria-label="Undo placement" hidden disabled>↶ Undo</button><button id="go"><span class="switch-role" id="goRole">SELECT SWITCH</span><span id="goText">Confirm</span></button></footer>
 </aside></main>
  <script>
  // Match the Hub's session-only, versioned opt-in. A standalone URL, an
