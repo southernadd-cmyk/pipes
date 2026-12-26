@@ -515,6 +515,12 @@ function copy(){
  b.used<b.delay?'Build ahead. Park unwanted pieces away from your route. Crosses carry water straight.':
  'Each placement moves water one pipe. A gap or wrong opening causes a spill.']
 }
+// A scrollable information region is reachable with Tab only when needed.
+function updateInformationFocus(){
+ if(!keyboardNavigation)return
+ const info=$('information')
+ info.tabIndex=info.scrollHeight>info.clientHeight+1?0:-1
+}
 function paint(){
  document.body.dataset.mode=mode
  if(!b)b=level(0,477).b
@@ -574,6 +580,7 @@ function paint(){
   preview('q'+i,p);$('q'+i).ariaLabel=(i?'Next '+i:'Current')+' '+names[p]
  }
  drawCurrent()
+ if(keyboardNavigation)requestAnimationFrame(updateInformationFocus)
 }
 
 // Stationary choices share one controller. Only a confirmed flush owns the clock.
@@ -795,7 +802,19 @@ controller=keyboardNavigation?createKeyboardController():scan.createChoiceScan({
  },
  onSelect:activate
 })
-if(keyboardNavigation){$('keyboardControls').hidden=false;window.addEventListener('resize',()=>controller.resize())}
+if(keyboardNavigation){
+ $('keyboardControls').hidden=false
+ const info=$('information')
+ info.setAttribute('role','region')
+ info.setAttribute('aria-label','Board and round information')
+ updateInformationFocus()
+ if(typeof ResizeObserver!=='undefined'){
+  const observer=new ResizeObserver(updateInformationFocus)
+  observer.observe(info)
+  for(const child of info.children)observer.observe(child)
+ }
+ window.addEventListener('resize',()=>controller.resize())
+}
 scan.subscribe(refresh)
 speech.onSettingsChange(refresh)
 NarbePlatform.lifecycle.onActivity(active=>{if(!active)cancelInput()})

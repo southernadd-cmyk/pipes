@@ -124,15 +124,62 @@ try:
             page.keyboard.press(key)
             assert not errors, errors
 
+        def assert_reflow(checkpoint):
+            # Match the Hub's text-200 probe: double the original computed
+            # size of text-bearing nodes independently, not nested em values.
+            # Geometry is measured in the real same-origin game iframe.
+            before = page.viewport_size
+            for width,height in [(1280,720),(853,480),(320,720)]:
+                page.set_viewport_size({'width':width,'height':height})
+                frame.evaluate('() => new Promise(requestAnimationFrame)')
+                sizes = [False,True] if width==1280 else [False]
+                for enlarged in sizes:
+                    if enlarged:
+                        ev("""()=>{
+                          window.reflowProbe=[...document.body.querySelectorAll('*')]
+                            .filter(e=>e instanceof HTMLElement && e.getClientRects().length &&
+                              !e.closest('[hidden],[inert]') && getComputedStyle(e).visibility==='visible' &&
+                              [...e.childNodes].some(n=>n.nodeType===Node.TEXT_NODE&&n.textContent.trim()))
+                            .map(e=>({e,size:parseFloat(getComputedStyle(e).fontSize),style:e.getAttribute('style')}));
+                          for(const {e,size} of reflowProbe)e.style.setProperty('font-size',size*2+'px','important');
+                        }""")
+                    ev('() => new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))')
+                    result=ev("""()=>{
+                      const info=document.querySelector('#information'), tray=document.querySelector('#keyboardControls');
+                      return {viewport:[innerWidth,innerHeight],info:[info.clientHeight,info.scrollHeight,info.tabIndex],
+                        board:document.querySelector('article').getBoundingClientRect().height,
+                        controls:[...tray.querySelectorAll('button:not(:disabled)')].filter(b=>b.getClientRects().length).map(b=>{
+                          const r=b.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+                          const range=document.createRange();range.selectNodeContents(b);const label=range.getBoundingClientRect();
+                          return {label:b.textContent,rect:[r.x,r.y,r.width,r.height],
+                            fits:r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1,
+                            hit:hit===b||b.contains(hit),target:r.width>=24&&r.height>=24,
+                            textFits:label.left>=r.left-1&&label.right<=r.right+1&&label.top>=r.top-1&&label.bottom<=r.bottom+1};
+                        })};
+                    }""")
+                    assert result['controls'] and all(c['fits'] and c['hit'] and c['target'] and c['textFits'] for c in result['controls']),(checkpoint,width,height,enlarged,result)
+                    assert result['board']>=24 and result['info'][0]>=24,(checkpoint,width,height,enlarged,result)
+                    if result['info'][1]>result['info'][0]+1:
+                        assert result['info'][2]==0,(checkpoint,width,height,enlarged,result)
+                    if enlarged:
+                        ev("""()=>{for(const {e,style} of reflowProbe){
+                          if(style===null)e.removeAttribute('style');else e.setAttribute('style',style)
+                        }delete window.reflowProbe;}""")
+            page.set_viewport_size(before)
+            frame.evaluate('() => new Promise(requestAnimationFrame)')
+
         choose('How to play', 'Space')
+        assert_reflow('tutorial')
         for row, col in [(2,2), (2,3), (3,3)]:
             choose(f'Row {row}')
             choose(f'Place · Col {col}', 'Space')
         assert ev("mode==='practiceDone' && demo.wet.length===3")
         choose('Start game')
+        assert_reflow('board rows')
         first = ev('level(round,seed+round*7919).witness[0]')
         y,x = divmod(first, 7)
         choose(f'Row {y+1}')
+        assert_reflow('placement cell')
         choose(f'Place · Col {x+1}')
         assert ev('b.used===1')
         choose('Undo placement')
@@ -142,6 +189,7 @@ try:
         choose('Row 1')
         choose('Column 1')
         assert ev("mode==='readDetail' && detail.text.length>0")
+        assert_reflow('board detail')
         choose('Return to game')
         choose('Pause')
         choose('Options')
@@ -156,6 +204,7 @@ try:
         choose('Run water…')
         choose('Run water now', 'Space')
         frame.wait_for_function("mode==='result' && cleared(b)", timeout=12000)
+        assert_reflow('round result')
         choose('Next round')
         while ev("mode==='specialIntro'"):
             choose('Continue')
@@ -181,7 +230,7 @@ try:
             assert f.locator('#next').is_visible(), path
             assert not f.locator('#keyboardControls').is_visible(), path
         assert not errors,errors
-        print('Native key entry, reverse Tab, Space/Enter, practice, placement/Undo, inspection, options, completion, layout, exit focus and opt-in isolation passed')
+        print('Native key entry, reverse Tab, Space/Enter, practice, placement/Undo, inspection, options, completion, five-state enlarged-text/compact/reflow layout, exit focus and opt-in isolation passed')
         browser.close()
 finally:
     if server:
