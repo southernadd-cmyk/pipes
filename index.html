@@ -243,11 +243,13 @@ body[data-mode=specialIntro] #help{color:#fff;font-weight:700}
   #keyboardActions button{min-height:32px;padding:3px}
   #keyboardPages button{min-height:30px;padding:2px}
  }
+/* Browse by row and column with a screen reader without adding scan stops. */
+#pipeMap{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 </style>
 <main>
 <article><canvas id="base" role="img" aria-label="Pipe board"></canvas><canvas id="water" aria-hidden="true"></canvas>
 <div id="splash"><div id="logo"><span>OH NO,</span><br>PIPES!</div><em><span id="stepMode"></span><span id="titleHint"></span></em></div><div id="leader"><table><caption>HIGH SCORES</caption><thead><tr><th>#</th><th>Score</th><th>Cleared</th><th>Date</th></tr></thead><tbody id="ranks"></tbody></table></div><div id="panel" hidden></div></article>
-<aside><div id="parkHost"></div>
+<aside><table id="pipeMap" hidden><caption>Pipe board by row and column</caption><tbody></tbody></table><div id="parkHost"></div>
 <header><strong>OH NO, PIPES!</strong></header>
 <div id="information">
 <div id="display">
