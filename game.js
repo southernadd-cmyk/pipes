@@ -696,7 +696,7 @@ function spoken(item){
  if((mode==='readCell'||mode==='readSpecial')&&item.value!=null)return describeCell(item.value)
  if(mode==='readDetail'&&item.label==='Repeat')return 'Repeat details'
  if(mode==='scores'&&item.label.startsWith('Read rank'))return copy()[2]
- if(mode==='cell'&&item.value!=null)return names[b.deck[b.used]]+'. '+item.label+'. '+describeCell(item.value)
+ if(mode==='cell'&&item.value!=null)return item.label+'. '+names[b.deck[b.used]]+'. '+describeCell(item.value)
  return item.label
 }
 function openScreen(restoreId=null,notice=''){
