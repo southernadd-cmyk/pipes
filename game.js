@@ -157,6 +157,7 @@ function introductionCells(board=b,key=introKey){
 function currentIntroduction(){return specialLessons().find(entry=>entry[0]===introKey)}
 function acknowledgeIntroduction(){introduced.add(introKey);nextIntroduction()}
 function resumeMode(){
+ if(mode==='tools')return 'row'
  if(inspectionModes.includes(mode)||mode==='cell')return 'row'
  if(trainingModes.includes(mode)||mode==='manual')return helpFrom
  switch(mode){
@@ -376,6 +377,13 @@ function actions(){
   add('High scores',showScores)
   options()
   exitOption()
+ }else if(mode==='tools'){
+  add('Back to rows',selectRow)
+  add('Pause',()=>mode='pause')
+  add('Inspect board',()=>mode='inspect')
+  if(b.tank!=null)add('Board guide',()=>mode='guide')
+  if(b.used)add('Run water…',()=>mode='check')
+  add('How to play',()=>{helpFrom='row';lesson=0;mode='manual'})
  }else if(mode==='pause'){
   add('Continue',selectRow)
   add('I Need Help',requestHelp)
@@ -429,14 +437,10 @@ function actions(){
     },i)
    }
   }
-  if(canUndo())add('Undo placement',undoPlacement)
   if(mode==='cell')add('Back to rows',selectRow)
   else{
-   add('Pause',()=>mode='pause')
-   add('Inspect board',()=>mode='inspect')
-   if(b.tank!=null)add('Board guide',()=>mode='guide')
-   if(b.used)add('Run water…',()=>mode='check')
-   add('How to play',()=>{helpFrom='row';lesson=0;mode='manual'})
+   if(canUndo())add('Undo placement',undoPlacement)
+   add('Board controls',()=>mode='tools')
   }
  }else if(mode==='check'){
   add('Keep building',selectRow)
@@ -485,6 +489,7 @@ function copy(){
  case 'resetConfirm':return ['Reset progress','Erase progress?','This erases your current game, Undo history, practice completion and high scores. Your settings stay. Choose Back to cancel.']
  case 'options':if(items[index]?.id==='graphics')return ['Settings','Graphics',graphics.label()]
   return ['Settings','Options',keyboardNavigation?'Keyboard navigation is active. Switch scanning preferences are unchanged.':'Select Auto Scan for one switch. Scan speed runs from 1 to 5 seconds.']
+ case 'tools':return ['Board controls','Water paused','Inspect the board, run the water or pause for help and settings.']
  case 'pause':return ['Paused','Game paused',items[index]?.run===requestHelp?'Ask for help aloud twice, even if speech is off. This does not send a message.':'Choose Continue to resume. Options changes speech, scanning and sound without leaving this game.']
  case 'exitConfirm':return ['Exit game','Return to Hub?','Your game is saved on this device. Select Back to stay.']
  case 'restartConfirm':return ['Restart','Start over?','Restarting clears your current game and Undo history. Your high scores stay saved.']
@@ -542,8 +547,17 @@ function paint(){
  $('spare').textContent=training?'Practice only':board.end!=null?'OUT · No retry':spare?'◆ Spare available':'◇ Spare used'
  const panel=$('panel')
  const host=mode==='title'?$('menu'):panel
- const showPanel=!keyboardNavigation&&['inspect','specialGroups','options','pause','resetConfirm','restartConfirm','exitConfirm','quit','resultConfirm','check'].includes(mode)
+ const showPanel=!keyboardNavigation&&['inspect','specialGroups','options','tools','pause','resetConfirm','restartConfirm','exitConfirm','quit','resultConfirm','check'].includes(mode)
  panel.hidden=!showPanel
+ // A hidden title button must not remain a candidate for external scanners.
+ if(!showPanel&&panel.childElementCount){
+  panel.replaceChildren()
+  delete panel.dataset.screen
+ }
+ if(mode!=='title'&&$('menu').childElementCount){
+  $('menu').replaceChildren()
+  delete $('menu').dataset.screen
+ }
  if(!keyboardNavigation&&(showPanel||mode==='title')){
   // Keep each button mounted while Auto Scan moves the highlight.
   if(host.dataset.screen!==mode){
@@ -567,7 +581,8 @@ function paint(){
  const auto=scan.getSettings().autoScan
  const paused=document.body.classList.contains('parked')
  const hint=paused?'Press your switch to start scanning':auto?'Wait for the highlight · Press your switch to choose':'Next switch moves · Select switch chooses'
- $('actionText').textContent=action?.label||(mode==='pump'?'Flowing…':hint)
+ const tileChoice=mode==='cell'&&action?.value!=null
+ $('actionText').textContent=tileChoice?'Row '+(row+1)+' · '+action.label:action?.label||(mode==='pump'?'Flowing…':hint)
  $('nextText').textContent=auto&&scan.getSettings().spaceBrake?'Pause scan':'Next'
  $('nextRole').hidden=auto
  $('goRole').textContent=auto?'YOUR SWITCH':'SELECT SWITCH'
@@ -681,7 +696,7 @@ function spoken(item){
  if((mode==='readCell'||mode==='readSpecial')&&item.value!=null)return describeCell(item.value)
  if(mode==='readDetail'&&item.label==='Repeat')return 'Repeat details'
  if(mode==='scores'&&item.label.startsWith('Read rank'))return copy()[2]
- if(mode==='cell'&&item.value!=null)return names[b.deck[b.used]]+'. '+item.label
+ if(mode==='cell'&&item.value!=null)return names[b.deck[b.used]]+'. '+item.label+'. '+describeCell(item.value)
  return item.label
 }
 function openScreen(restoreId=null,notice=''){
@@ -881,11 +896,34 @@ $('water').onclick=event=>{
  const tile=items.find(a=>a.value===cell)
  if(tile)activate(tile)
 }
+function describeBoard(board,display,selected){
+ const canvas=$('base')
+ if(mode==='title'){canvas.setAttribute('aria-label','Example of water flowing through connected pipes');return}
+ const parts=['Pipe board: '+board.h+' rows by '+board.w+' columns.']
+ if((display==='row'||display==='survey')&&selected!=null)parts.push('Highlighted row '+(selected+1)+'.')
+ if(display==='cell'&&selected==null)parts.push('Selected row '+(1+(mode==='practiceCell'?practiceRow:row))+'.')
+ if(display==='cell'&&selected!=null)parts.push('Highlighted row '+(1+Math.floor(selected/board.w))+', column '+(1+selected%board.w)+'.')
+ if(board!==b){
+  parts.push('Practice. Inlet in row 2, column 1.')
+  for(const i of Object.keys(board.tiles))parts.push('Row '+(1+Math.floor(i/board.w))+', column '+(1+i%board.w)+': '+names[board.tiles[i]]+'.')
+ }else{
+  if(b.deck[b.used]!=null)parts.push('Current pipe: '+names[b.deck[b.used]]+'.')
+  parts.push(flowReport())
+  for(let i=0;i<b.w*b.h;i++){
+   const portal=b.gate!=null&&(i===b.gate||i===b.gate+(b.h-1)*b.w)
+   if(i===b.start||i===b.end||i in b.tiles||b.rocks.includes(i)||portal||i===b.arrow||i===b.tank||i===b.gold)parts.push(describeCell(i))
+  }
+  parts.push('Other cells are empty.')
+  if(mode==='row'||mode==='cell')parts.push('Choose Board controls, then Inspect board to review each tile.')
+ }
+ canvas.setAttribute('aria-label',parts.join(' '))
+}
 function drawCurrent(){
  const training=trainingModes.includes(mode)
  const display=mode==='survey'?'row':mode==='practiceRow'?'row':mode==='practiceCell'?'cell':mode
  const marker=training?trainingCells[demo.used]:mode==='readDetail'?detail.cell:
   mode==='readCell'||mode==='readSpecial'?items[index]?.value:null
+ describeBoard(training?demo:b,display,items[index]?.value)
  draw(training?demo:b,display,items[index]?.value,marker,mode==='specialIntro'?introductionCells():[])
 }
 graphics.subscribe(()=>{if(mode==='options')refresh();else drawCurrent()})

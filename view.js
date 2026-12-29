@@ -359,7 +359,7 @@ function draw(b,mode,selected,target=null,introduction=[]){
    c.strokeRect(-.39,-.39,.78,.78)
    c.restore()
   }
-  if(focus||i===target){
+  if(focus||row||i===target){
    // Two-tone corners stay visible against metal, gold and dark tiles.
    c.save()
    c.globalAlpha=1
@@ -368,7 +368,7 @@ function draw(b,mode,selected,target=null,introduction=[]){
     c.rotate(Math.PI/2)
     c.beginPath();c.moveTo(-.45,-.22);c.lineTo(-.45,-.45);c.lineTo(-.22,-.45)
     c.strokeStyle='#061015';c.lineWidth=.105;c.stroke()
-    c.strokeStyle=focus?boardHighlight():'#fff';c.lineWidth=.052;c.stroke()
+    c.strokeStyle=focus||row?boardHighlight():'#fff';c.lineWidth=.052;c.stroke()
    }
    c.restore()
   }
