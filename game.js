@@ -582,7 +582,7 @@ function paint(){
  const paused=document.body.classList.contains('parked')
  const hint=paused?'Press your switch to start scanning':auto?'Wait for the highlight · Press your switch to choose':'Next switch moves · Select switch chooses'
  const tileChoice=mode==='cell'&&action?.value!=null
- $('actionText').textContent=tileChoice?'Row '+(row+1)+' · '+action.label:action?.label||(mode==='pump'?'Flowing…':hint)
+ $('actionText').textContent=tileChoice?action.label+' · Row '+(row+1):action?.label||(mode==='pump'?'Flowing…':hint)
  $('nextText').textContent=auto&&scan.getSettings().spaceBrake?'Pause scan':'Next'
  $('nextRole').hidden=auto
  $('goRole').textContent=auto?'YOUR SWITCH':'SELECT SWITCH'
