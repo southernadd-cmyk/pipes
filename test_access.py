@@ -67,6 +67,9 @@ with sync_playwright() as driver:
     page.reload()
     select('Undo placement')
     assert snapshot() == before
+    assert evaluate("!items.some(a=>a.label.startsWith('Run water'))")
+    select('Board controls')
+    assert evaluate("mode==='tools'")
     select('Run water')
     select('Run water now')
     page.wait_for_function("mode==='result'")

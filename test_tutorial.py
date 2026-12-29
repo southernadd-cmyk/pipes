@@ -81,6 +81,7 @@ with sync_playwright() as pw:
         choose(f'Place · Col {x+1}')
     choose('Undo')
     before=ev('JSON.stringify([b,score,undoStack])')
+    choose('Board controls')
     choose('How to play')
     choose('Guided practice')
     choose('Leave practice')
@@ -89,6 +90,7 @@ with sync_playwright() as pw:
     assert ev("document.querySelector('#task').textContent.includes('11')")
     assert ev("JSON.parse(localStorage.tideworksArcade).run.targetSpoken")
     # Inspect all board cells and the special tiles without consuming a move.
+    choose('Board controls')
     choose('Inspect board')
     choose('Water position')
     assert ev("detail.text.includes('facing')")

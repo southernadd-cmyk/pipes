@@ -33,6 +33,7 @@ with sync_playwright() as pw:
     def state():
         return ev('JSON.stringify([b,undoStack,trained,best,scores])')
     before=state()
+    choose('Board controls')
     choose('Pause')
     choose('Options')
     assert ev("items.map(a=>a.label.split(' · ')[0])")==[

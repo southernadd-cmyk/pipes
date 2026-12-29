@@ -27,6 +27,7 @@ with sync_playwright() as pw:
             t.clock.run_for(1000)
         raise AssertionError((label,ev('[mode,index]'),errors))
     choose('Start game')
+    choose('Board controls')
     choose('Pause')
     choose('Options')
     saved=ev('JSON.stringify([b,score,undoStack])')

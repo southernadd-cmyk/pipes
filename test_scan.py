@@ -94,6 +94,7 @@ with sync_playwright() as pw:
         y,x=divmod(i,7)
         until(f'Row {y+1}')
         until(f'Place · Col {x+1}')
+    until('Board controls')
     until('Run water…')
     until('Run water now')
     tick(2500)

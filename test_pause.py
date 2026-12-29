@@ -35,6 +35,7 @@ with sync_playwright() as pw:
     }""")
     choose('Start game')
     saved=ev('JSON.stringify(b)')
+    choose('Board controls')
     choose('Pause')
     choose('I Need Help')
     t.clock.run_for(3000)
