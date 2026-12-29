@@ -41,8 +41,17 @@ with sync_playwright() as driver:
     select('Start game')
     assert page.locator('#undo').is_disabled()
     before = snapshot()
+    grid = page.get_by_role('table', name='Pipe board by row and column')
+    assert grid.get_by_role('cell').count() == before['b']['w'] * before['b']['h']
+    assert grid.get_by_role('rowheader').count() == before['b']['h']
+    assert grid.locator('button, [tabindex]').count() == 0
+    assert 'Inlet' in grid.text_content()
+    assert ('Outlet' in grid.text_content()) == (before['b'].get('end') is not None)
+    target = grid.get_by_role('cell').nth(1)
+    empty = target.text_content()
     select('Row 1')
     select('Place · Col 2')
+    assert target.text_content() != empty
     once = snapshot()
     select('Row 1')
     select('Replace')
@@ -52,6 +61,7 @@ with sync_playwright() as driver:
     assert snapshot() == once
     page.locator('#undo').click()
     assert snapshot() == before
+    assert target.text_content() == empty
     assert page.locator('#undo').is_disabled()
 
     # Leave the inlet disconnected. Undo the placement causing a spill.

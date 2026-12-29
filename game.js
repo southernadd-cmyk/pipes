@@ -266,7 +266,10 @@ function coordinates(i){
 }
 function describeCell(i){
  if(i<0)return 'Board edge. Water would spill.'
- const parts=[coordinates(i)]
+ return coordinates(i)+'. '+cellContents(i)
+}
+function cellContents(i){
+ const parts=[]
  if(i===b.start)parts.push('Inlet facing right')
  else if(i===b.end)parts.push('Outlet')
  else if(b.rocks.includes(i))parts.push('Blocked')
@@ -896,7 +899,35 @@ $('water').onclick=event=>{
  const tile=items.find(a=>a.value===cell)
  if(tile)activate(tile)
 }
+// A native table supports screen-reader table navigation. Keep it out of the
+// switch cycle and update only changed cells, not the reader's virtual cursor.
+function updatePipeMap(board){
+ const map=$('pipeMap')
+ map.hidden=mode==='title'||mode==='scores'
+ if(map.hidden)return
+ const body=map.tBodies[0]
+ if(body.rows.length!==board.h+1||body.rows[0].cells.length!==board.w+1){
+  body.replaceChildren()
+  for(let y=0;y<=board.h;y++){
+   const tr=body.insertRow()
+   for(let x=0;x<=board.w;x++){
+    if(x&&y){tr.insertCell();continue}
+    const th=document.createElement('th')
+    th.scope=y?'row':'col'
+    th.textContent=y?'Row '+y:x?'Column '+x:'Row'
+    tr.appendChild(th)
+   }
+  }
+ }
+ for(let i=0;i<board.w*board.h;i++){
+  const cell=body.rows[1+Math.floor(i/board.w)].cells[1+i%board.w]
+  const value=board===b?cellContents(i):
+   i===board.start?'Inlet facing right':i in board.tiles?names[board.tiles[i]]:'Empty'
+  if(cell.textContent!==value)cell.textContent=value
+ }
+}
 function describeBoard(board,display,selected){
+ updatePipeMap(board)
  const canvas=$('base')
  if(mode==='title'){canvas.setAttribute('aria-label','Example of water flowing through connected pipes');return}
  const parts=['Pipe board: '+board.h+' rows by '+board.w+' columns.']
