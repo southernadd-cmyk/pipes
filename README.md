@@ -121,3 +121,13 @@ New board mechanics are introduced automatically before placing pipes. Each expl
 
 ### Individual hub profiles
 When launched by a compatible hub using profile saves v1, current puzzles, Undo history, scores, practice and game options are stored separately for that player. Existing standalone progress remains under its original key. A new profile starts fresh; no existing save is copied without permission. Reset progress affects the current player's records only. Shared scan and speech preferences are still managed by the host.
+
+### Waterworks contracts
+
+Choose **Waterworks** on the title screen. Each job has a fixed deal and unlimited retries. Double back asks you to send water through both channels of one cross. Spring water needs the reservoir and the gold pipe. Port authority requires the one-way pipe and delivery to OUT after the target.
+
+Finish the job for Bronze. Each replacement and each unused player pipe counts as one wasted pipe. In Double back, waste at most one for Silver or none for Gold. In the other two jobs, waste at most two for Silver or one for Gold. There is no timer or Undo penalty. Confirm leaving a result to keep its medal if Undo is still available.
+
+Use **Board controls → Pause → Save and leave** to set a job aside. Each job keeps its own board, Undo history and best medal for the current profile. Contract results stay separate from Endless scores and Hub achievements.
+
+When water stops, the result identifies the actual stopping point and explains what happened. Inspect board gives the direction of entry for one-way pipes and explains reservoir, cross and star effects.

@@ -307,9 +307,13 @@ function draw(b,mode,selected,target=null,introduction=[]){
    }else if(!(i in b.tiles)&&!(socket&&i===next)){
     c.fillStyle='#59798a';c.fillRect(-.03,-.03,.06,.06)
    }
-   if(b.fixed?.includes(i)&&!b.wet.includes(i)){
+   if(b.fixed?.includes(i)){
+    // Once filled, keep the symbol in a corner clear of the flowing channel.
+    c.save()
+    if(b.wet.includes(i)){c.translate(.297,-.297);c.scale(.62,.62)}
+
     const color=i===b.tank?'#61eaff':i===b.gold?'#ffcf47':'#fff'
-    c.strokeStyle=color;c.lineWidth=.038;c.strokeRect(-.442,-.442,.884,.884)
+    if(!b.wet.includes(i)){c.strokeStyle=color;c.lineWidth=.038;c.strokeRect(-.442,-.442,.884,.884)}
     disc(c,0,0,.248,color);c.fillStyle='#071516'
     c.save()
     if(i===b.arrow){
@@ -328,6 +332,7 @@ function draw(b,mode,selected,target=null,introduction=[]){
     }
 
     }
+    c.restore()
     c.restore()
    }
    if(i===b.gate||i===b.gate+b.w*(b.h-1)){
