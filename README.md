@@ -1,13 +1,22 @@
 # OH NO, PIPES!
 
-[Play the endless switch game](https://southernadd-cmyk.github.io/pipes/)
+**An untimed, endless pipe-routing puzzle for one or two assistive switches.**
+
+[Play OH NO, PIPES!](https://southernadd-cmyk.github.io/pipes/) · [Play through the Switch Game Hub](https://southernadd-cmyk.github.io/switch/)
+
+The challenge is to plan ahead: connect a growing pipe network using an ordered queue, keeping the water flowing through increasingly difficult boards. The water advances on placements rather than a countdown, so the player's scan speed does not cost them moves.
+
+## Switch controls
 
 [Start with one switch](https://southernadd-cmyk.github.io/pipes/?scan=auto) enables and saves Auto Scan. The regular link uses the saved setting, defaulting to two switches. These settings are shared with compatible games on the same origin.
 
-- **Two switches** — release Space to move forward, hold it for 650 ms to start scanning backwards and release Enter to select. An empty highlight is a rest step. Enter does nothing there.
-- **One switch** — wait for a highlight and release Enter to select. Options → Auto Scan changes mode. Scan speed cycles from 1 to 5 seconds and defaults to 2. Switch scanning never advances water.
-- **Parking** — when enabled in a compatible Hub, Enter starts a parked scan without selecting. With Space Brake enabled, press Space to freeze the choice and tap again to resume. A dotted outline marks the stopped choice.
+- **Two switches** — Next switch moves the highlight; Select switch chooses. Holding Next is an optional shortcut to go backwards. An empty highlight is a rest step; choosing at that stop does nothing.
+- **One switch** — wait for the highlight, then press your switch to choose. Options → Auto Scan changes mode. Scan speed cycles from 1 to 5 seconds and defaults to 2. Switch scanning never advances water.
+- **Parking and pause** — when enabled in a compatible Hub, press your switch to resume a parked scan, without selecting a game action. With the optional pause switch enabled, it can freeze or resume scanning; a dotted outline marks the stopped choice.
 - **Speech** — use Options to toggle narration and choose a voice. Parking, loop count, brake and speech wait belong in Hub Settings. A separately hosted Hub cannot share settings across origins.
+- **Display and keyboard access** — the game responds to the Hub's high-contrast, larger-text, reduced-motion and highlight-colour preferences, and its manifest declares optional conventional keyboard navigation when explicitly selected in the Hub.
+
+See the [Hub accessibility guide](https://github.com/southernadd-cmyk/switch/blob/main/accessibility.md) for switch configuration, shared settings and verification criteria. This game opts in to Hub profile saves and declares four game achievements.
 
 Shared web modules are from [NARBEHOUSE](https://github.com/NARBEHOUSE/Narbehouse.github.io/tree/main/bennyshub/shared) under the [included MIT licence](hub/LICENSE). This is an independent game.
 
@@ -62,7 +71,7 @@ Run `node test.cjs` to replay 6,000 generated solutions and check crossing and l
 
 ## Undo and accessibility
 
-Cycle to **Undo placement** with Space and press Enter, or tap **Undo**. Repeat to step back through the current round. A placement that causes a spill can be undone from its result. Confirming **Run water** or leaving the round ends Undo history.
+Wait for or move the highlight to **Undo placement**, then select it, or tap **Undo**. Repeat to step back through the current round. A placement that causes a spill can be undone from its result. Confirming **Run water** or leaving the round ends Undo history.
 
 If you still have Undo on the results screen, leaving the round asks for confirmation. Choose **Back to result** to keep your moves. Reloading during confirmation also keeps your result. After a confirmed Run water, there is no further Undo warning.
 
@@ -80,7 +89,7 @@ During row selection choose **Inspect board**. Read the flow position and next c
 
 ### Pause and assistance
 
-Select **Pause** while choosing a row. Continue returns to the same board. Options changes narration, scanning, sound and motion. Restart game and Main menu require confirmation. Embedded games also offer Exit to Hub.
+Select **Pause** while choosing a row. Continue returns to the same board. Options changes narration, scanning, sound and motion. Restart game and Main menu require confirmation. Embedded games also offer **Exit game…** with a confirmation to return to the Hub.
 
 **I Need Help** asks aloud twice, even with narration off. It uses the shared communication speaker when available and otherwise requests browser speech. This relies on working audio and someone within earshot. It sends no alert. Select again to repeat.
 
