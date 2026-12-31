@@ -269,6 +269,179 @@ body[data-mode=specialIntro] #help{color:#fff;font-weight:700}
  }
 /* Browse by row and column with a screen reader without adding scan stops. */
 #pipeMap{position:absolute;width:1px;height:1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Tideworks repair station. Keep the original metallic pipe board and all
+   real controls, but give gauges, feed rack and action keys one machine-like
+   material language. Trim uses inset shadows so layout and hitboxes stay put. */
+:root:not([data-hub-contrast=true]){
+ --station-metal:#25363d;
+ --station-dark:#0c191e;
+ --station-edge:#82969b;
+ --station-brass:#d6ab59;
+ --station-cyan:#8bffed;
+}
+:root:not([data-hub-contrast=true]) main{
+ background:repeating-linear-gradient(0deg,#d2efed08 0 1px,transparent 1px 4px),
+   linear-gradient(130deg,#35464d,#1d2d32 60%,#304249);
+}
+:root:not([data-hub-contrast=true]) article{
+ box-shadow:inset 0 0 0 1px #71878b,inset 0 0 2vmin #030b0e,
+   0 0 0 1px #a2afb0,0 2px 3px #000;
+}
+:root:not([data-hub-contrast=true]) article::after{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+ box-shadow:inset 0 0 0 1px #91a6ad66,inset 0 0 12px #0004;
+}
+:root:not([data-hub-contrast=true]) aside{
+ background:repeating-linear-gradient(0deg,#e1f1f408 0 1px,transparent 1px 3px),
+   linear-gradient(150deg,#36484e,#1a2a31 45%,#101b20);
+ box-shadow:inset 0 0 0 1px #7e959a,inset 0 0 0 3px #16242a,
+   inset 0 2px #c2d0d03a,0 1px 2px #000;
+}
+:root:not([data-hub-contrast=true]) aside header{
+ background:linear-gradient(180deg,#32444a,#1c2c32);
+ box-shadow:inset 0 -1px #a1afb5,inset 0 1px #8b9fa733;
+}
+:root:not([data-hub-contrast=true]) header strong{
+ color:var(--gold);
+ text-shadow:0 .06em #764e24,0 .11em #081013;
+}
+:root:not([data-hub-contrast=true]) #display{
+ background:repeating-linear-gradient(0deg,#0a1a1c 0 2px,#0c2223 2px 4px);
+ border-color:#071013;
+ box-shadow:0 0 0 1px #80999c,inset 0 0 1em #000,
+   inset 0 0 0 2px #33666a;
+ text-shadow:none;
+ font-variant-numeric:tabular-nums;
+}
+:root:not([data-hub-contrast=true]) #display #score{
+ color:#ffe29b;
+ text-shadow:0 1px #2d2111;
+ white-space:nowrap;
+}
+#running{align-items:flex-start;gap:.4em}
+#distance{white-space:nowrap}
+#pressure{text-align:right}
+@media(max-aspect-ratio:6/5){
+ #running{gap:.15em}
+ #pressure{text-align:left}
+}
+:root:not([data-hub-contrast=true]) #meter{
+ background:#071315;
+ box-shadow:0 0 0 1px #31545a;
+ gap:3px;
+}
+:root:not([data-hub-contrast=true]) #meter i{
+ background:#244143;border-color:#60777a;
+}
+:root:not([data-hub-contrast=true]) #meter i.lit{
+ background:repeating-linear-gradient(135deg,#8bffed 0 6px,#68e2d3 6px 8px);
+ border-color:#b5fff0;box-shadow:0 0 5px #40ffdf70;
+}
+/* Feed chute: the active pipe sits in a brass socket and the future pieces
+   are fitted into the same rack. No added scan targets or forecast mechanics. */
+:root:not([data-hub-contrast=true]) #feed{
+ box-shadow:inset 0 -1px #94a8ac66;
+}
+:root:not([data-hub-contrast=true]) #labels{
+ color:#ffe0a2;
+ letter-spacing:.055em;
+}
+:root:not([data-hub-contrast=true]) #labels span{color:#e1f1f0}
+:root:not([data-hub-contrast=true]) #rack{
+ border-radius:2px;
+ background:linear-gradient(180deg,#18292f,#091317);
+ box-shadow:inset 0 0 0 2px #111c20,inset 0 4px 7px #000,0 1px #9baeb2;
+}
+:root:not([data-hub-contrast=true]) #rack canvas{
+ background:linear-gradient(#43565d,#23363e);
+ border-color:#8a9ca1;border-radius:2px;
+ box-shadow:inset 0 1px #d4e5e233;
+}
+:root:not([data-hub-contrast=true]) #rack canvas:first-child{
+ background:linear-gradient(140deg,#ac7938,#76501f);
+ border-color:#ffd477;
+ box-shadow:0 0 0 1px #181510,inset 0 2px #f5ce8a,0 0 6px #ffbf3233;
+}
+/* The clipboard-like work order and live selected piece are separated from
+   the physical Next/Undo/Select keys. Preserve all full text and magnifier. */
+:root:not([data-hub-contrast=true]) #brief{
+ background:linear-gradient(145deg,#1e343b,#14252b);
+ box-shadow:inset 0 0 0 1px #758f9755,inset 3px 0 #d6ab59;
+ padding-inline:.48em;
+}
+:root:not([data-hub-contrast=true]) body[data-mode=specialIntro] #brief{
+ box-shadow:inset 0 0 0 1px #758f9755;
+}
+:root:not([data-hub-contrast=true]) #zone{
+ color:#ffdca1;
+ letter-spacing:.08em;
+}
+:root:not([data-hub-contrast=true]) #task{color:#fff3d9}
+:root:not([data-hub-contrast=true]) #help{color:#e2ede9}
+:root:not([data-hub-contrast=true]) body:not(.blank) #choice{
+ background:linear-gradient(125deg,#ffe29a,#ffc758 72%);
+ border-left-color:#3d2b16;
+ border-radius:2px;
+ box-shadow:inset 0 0 0 2px #c38a39,inset 0 0 0 4px #fff1ca,0 2px #6f481f;
+}
+:root:not([data-hub-contrast=true]) #choice #lens:not([hidden]){
+ border:1px solid #4c391e;box-shadow:0 0 0 1px #fff0ba;
+}
+:root:not([data-hub-contrast=true]) .blank #choice{
+ background:#0b1b22;border-left-color:#71858d;box-shadow:inset 0 0 0 1px #465e68;
+}
+:root:not([data-hub-contrast=true]) footer{
+ background:linear-gradient(#16262d,#0b151a);
+ box-shadow:inset 0 1px #96aeb144;
+}
+:root:not([data-hub-contrast=true]) :is(footer button,#menu button:not(.active),#panel button:not(.active),#keyboardActions button:not(:focus-visible),#keyboardPages button:not(:focus-visible)){
+ background:linear-gradient(180deg,#45595f,#27373e 65%,#1c2a30);
+ border-color:#92a6a9;border-radius:2px;
+ box-shadow:inset 0 2px #e1f3ed44,inset 0 -3px #101c21,0 2px #060f13;
+}
+:root:not([data-hub-contrast=true]) footer #next{border-color:#81bfba}
+:root:not([data-hub-contrast=true]) footer #go{border-color:#d8b86a}
+:root:not([data-hub-contrast=true]) footer #undo:disabled{
+ background:repeating-linear-gradient(135deg,#17272d 0 8px,#1b2d33 8px 16px);
+ border-style:dashed;border-color:#82959a;color:#ced9d9;box-shadow:none;
+}
+:root:not([data-hub-contrast=true]) footer #undo.selected{
+ background:var(--gold);color:#091419;border-color:#fff6bf;outline:3px solid #fff;
+}
+:root:not([data-hub-contrast=true]) #menu button.active,
+:root:not([data-hub-contrast=true]) #panel button.active{
+ border-radius:2px;
+ box-shadow:inset 0 0 0 2px #3d2b16;
+}
+:root[data-hub-highlight] :is(body:not(.blank) #choice,#menu button.active,#panel button.active,#undo.selected){
+ background:var(--hub-focus);color:#111;border-color:#111;box-shadow:inset 0 0 0 2px #111;
+}
+@media(forced-colors:active){
+ #choice,#display,#rack,#brief,footer button{forced-color-adjust:auto;border-color:CanvasText}
+ body:not(.blank) #choice,#menu button.active,#panel button.active,#undo.selected{
+   forced-color-adjust:none;background:Highlight;color:HighlightText;border-color:HighlightText;
+ }
+}
+
+/* On tall phones, the board is width-limited already. Spend otherwise empty
+   vertical space on a full-width, readable feed chute and instrument display,
+   rather than tiny side-by-side panels. Dense/large-text and native keyboard
+   modes retain their measured layouts. */
+@media (max-aspect-ratio:6/5) and (min-width:360px) and (max-width:599px) and (min-height:780px){
+ html:not([data-pipes-keyboard]):not([data-hub-large=true]) body:is([data-mode=row],[data-mode=cell],[data-mode=practiceRow],[data-mode=practiceCell],[data-mode=readCell]) :is(#display,#feed){
+   grid-column:1/-1;
+ }
+ html:not([data-pipes-keyboard]):not([data-hub-large=true]) body:is([data-mode=row],[data-mode=cell],[data-mode=practiceRow],[data-mode=practiceCell],[data-mode=readCell]) #rack{
+   max-width:none;width:100%;
+ }
+ html:not([data-pipes-keyboard]):not([data-hub-large=true]) body:is([data-mode=row],[data-mode=cell],[data-mode=practiceRow],[data-mode=practiceCell],[data-mode=readCell]) #labels span{
+   display:inline;
+ }
+ html:not([data-pipes-keyboard]):not([data-hub-large=true]) body:is([data-mode=row],[data-mode=cell],[data-mode=practiceRow],[data-mode=practiceCell],[data-mode=readCell]) #running{
+   justify-content:space-between;
+ }
+}
 </style>
 </head><body>
 <main>

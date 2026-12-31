@@ -34,6 +34,21 @@ with sync_playwright() as pw:
         for name in ["next","go","undo"]:
             rect=t.locator("#"+name).bounding_box()
             assert min(rect["width"],rect["height"])>=64 and rect["y"]+rect["height"]<=height,(width,height,name,rect)
+    # Taller phones have room for a full-width feed chute under the
+    # width-limited board. Ensure the late, dense board and real controls
+    # still fit while both the selected and next pieces are legible.
+    t.set_viewport_size({'width':390,'height':844})
+    ev('paint()')
+    rack=t.locator('#rack').bounding_box()
+    side=t.locator('aside').bounding_box()
+    assert rack['width']>=side['width']*.9,(rack,side)
+    assert t.locator('#q0').bounding_box()['width']>=75
+    assert t.locator('#q1').bounding_box()['width']>=55
+    assert t.locator('#base').bounding_box()['height']>160
+    for name in ['next','go','undo']:
+        rect=t.locator('#'+name).bounding_box()
+        assert min(rect['width'],rect['height'])>=64 and rect['y']+rect['height']<=844,(name,rect)
+    assert ev('document.documentElement.scrollHeight<=innerHeight+1')
     assert before==ev('JSON.stringify(b)')
     assert not errors,errors
     browser.close()
