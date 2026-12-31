@@ -34,9 +34,13 @@ The first water step happens on the placement shown below. Flow advances one sec
 | 2 | 8 × 5 | 4th placement | 8 pipes | 3 |
 | 3 | 9 × 6 | 3rd placement | 11 pipes | 6 |
 
-Select Run water from the row choices to finish building and watch the water run. On boards without OUT, a spill after reaching the target clears the round. You have one shared retry in these rounds. Every third round requires both distance and delivery, with no retry. Each new run deals fresh boards.
+From the row choices, select **Board controls → Run water… → Run water now** to finish building and watch the water run. Choose **Keep building** to cancel without running the water. On boards without OUT, a spill after reaching the target clears the round. You have one shared retry in these rounds. Every third round requires both distance and delivery, with no retry. Each new run deals fresh boards.
 
-Round 2 adds two fixed pipes. The blue +2 reservoir holds flow for the next two placements when entered. The gold star is a bonus pipe. Round 3 adds a fixed one-way pipe with a white arrow and two violet openings in the same column. Water can leave at the top and return at the bottom or vice versa. Fill at least the displayed target before entering OUT. Reaching OUT early or spilling anywhere ends the run. Choose Board guide during play to review symbols.
+Round 2 adds two fixed pipes. The blue +2 reservoir holds flow for the next two placements when entered. The gold star is a bonus pipe. Round 3 adds a fixed one-way pipe with a white arrow and two violet openings in the same column. Water can leave at the top and return at the bottom or vice versa. Fill at least the displayed target before entering OUT. Reaching OUT early or spilling anywhere ends the run. Choose **Board controls → Board guide** when available during play to review symbols.
+
+## Tideworks repair station
+
+The latest interface keeps the metallic pipe board while presenting the distance and pressure gauges, five-piece feed rack, work order and switch actions as one repair station. On supported tall-phone layouts the feed and instrument display use the full width, with the piece to place marked in the brass socket and upcoming pieces in order. High contrast, enlarged text and explicit keyboard mode retain their supported layouts. The interface does not change the rules, placement actions, scan sequence or water timing; there is no projected-flow mechanic.
 
 ## Endless rounds
 
@@ -81,15 +85,15 @@ See the [Benny’s Hub accessibility audit](ACCESSIBILITY-AUDIT.md) for tested b
 
 How to play is the first choice until you complete practice. Start game then moves to the top. Choose **How to play** on the title screen for an untimed practice board. Follow the dashed square from the inlet through one straight and two bends. Choosing a wrong tile gives a hint and another try. Practice water advances immediately so each connection is visible. Choose **Instructions** for the ten-page reference or **Leave practice** to return.
 
-During a game, cycle past the rows to **How to play**. You can read the instructions or practise without changing your real queue, water, Undo history, scores or spare. Reloading during practice returns to the underlying screen. Each new board announces its target once with speech enabled. The number stays visible throughout.
+During a game, cycle past the rows to **Board controls → How to play**. You can read the instructions or practise without changing your real queue, water, Undo history, scores or spare. Reloading during practice returns to the underlying screen. Each new board announces its target once with speech enabled. The number stays visible throughout.
 
 ## Inspecting a board
 
-During row selection choose **Inspect board**. Read the flow position and next cell, hear the five-piece queue, check the round target, review special tiles or browse every row and column. The selection marker identifies the inspected tile. Select a tile for details, then choose Repeat, Back or Return to game. Inspection does not change the board. Turn on Speech in Options to hear the descriptions.
+During row selection choose **Board controls → Inspect board**. Read the flow position and next cell, hear the five-piece queue, check the round target, review special tiles or browse every row and column. The selection marker identifies the inspected tile. Select a tile for details, then choose Repeat, Back or Return to game. Inspection does not change the board. Turn on Speech in Options to hear the descriptions. A native row-and-column board table also supports screen-reader navigation outside the switch cycle.
 
 ### Pause and assistance
 
-Select **Pause** while choosing a row. Continue returns to the same board. Options changes narration, scanning, sound and motion. Restart game and Main menu require confirmation. Embedded games also offer **Exit game…** with a confirmation to return to the Hub.
+Select **Board controls → Pause** while choosing a row. Continue returns to the same board. Options changes narration, scanning, sound and motion. Restart game and Main menu require confirmation. Embedded games also offer **Exit game…** with a confirmation to return to the Hub.
 
 **I Need Help** asks aloud twice, even with narration off. It uses the shared communication speaker when available and otherwise requests browser speech. This relies on working audio and someone within earshot. It sends no alert. Select again to repeat.
 
@@ -109,22 +113,22 @@ Tap a title choice directly or select the highlighted action in the choice bar. 
 
 Open Options on the title screen or through Pause. Select a setting with the switches or tap it directly. The panel shows speech, voice, graphics, motion, Auto Scan, scan speed, sound effects, Reset progress and Back.
 
-**Reset progress** asks before erasing the current run, Undo history, tutorial completion and local scores. Select **Back to options** to cancel. Reloading before confirmation also cancels. Your speech, scan, sound, graphics and motion preferences stay unchanged.
+**Reset progress** asks before erasing the current run, Undo history, tutorial completion, local scores, and saved Waterworks jobs and medals. Select **Back to options** to cancel. Reloading before confirmation also cancels. Your speech, scan, sound, graphics and motion preferences stay unchanged.
 
 ### Finding special tiles
 
-During row selection, choose **Inspect board → Special tiles**. Choose the inlet and outlet, fixed pipes, portals or obstacles. Only groups present on this board appear. Obstacles are listed in board order, up to five per group. Back returns to the group you chose. Inspecting a tile leaves the queue and water unchanged.
+During row selection, choose **Board controls → Inspect board → Special tiles**. Choose the inlet and outlet, fixed pipes, portals or obstacles. Only groups present on this board appear. Obstacles are listed in board order, up to five per group. Back returns to the group you chose. Inspecting a tile leaves the queue and water unchanged.
 
 ### First appearances
 
 New board mechanics are introduced automatically before placing pipes. Each explanation stays visible and is spoken using the shared narration setting. Continue and Repeat explanation use the normal switch scan. Water does not advance. Acknowledged features are remembered across runs and reloads; Reset progress clears them.
 
 ### Individual hub profiles
-When launched by a compatible hub using profile saves v1, current puzzles, Undo history, scores, practice and game options are stored separately for that player. Existing standalone progress remains under its original key. A new profile starts fresh; no existing save is copied without permission. Reset progress affects the current player's records only. Shared scan and speech preferences are still managed by the host.
+When launched by a compatible hub using profile saves v1, current puzzles, Undo history, scores, saved Waterworks jobs and medals, practice and game options are stored separately for that player. Existing standalone progress remains under its original key. A new profile starts fresh; no existing save is copied without permission. Reset progress affects the current player's records only. Shared scan and speech preferences are still managed by the host.
 
 ### Waterworks contracts
 
-Choose **Waterworks** on the title screen. Each job has a fixed deal and unlimited retries. Double back asks you to send water through both channels of one cross. Spring water needs the reservoir and the gold pipe. Port authority requires the one-way pipe and delivery to OUT after the target.
+Choose **Waterworks** on the title screen. Each job has a fixed deal and unlimited retries. **Double back** requires six filled sections and water through both channels of one cross. **Spring water** requires eight filled sections, the reservoir and the gold pipe. **Port authority** requires eleven filled sections, the one-way pipe and delivery to OUT.
 
 Finish the job for Bronze. Each replacement and each unused player pipe counts as one wasted pipe. In Double back, waste at most one for Silver or none for Gold. In the other two jobs, waste at most two for Silver or one for Gold. There is no timer or Undo penalty. Confirm leaving a result to keep its medal if Undo is still available.
 
