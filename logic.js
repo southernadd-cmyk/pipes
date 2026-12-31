@@ -159,4 +159,38 @@ function points(b){
  const extra=Math.max(0,b.wet.length-b.goal)*50
  return Math.max(0,b.wet.length*100+extra+b.bonus-b.penalty-(b.done?waste(b):0)+(cleared(b)?500:0))
 }
-if(typeof module!=='undefined')module.exports={level,advance,place,open,exit,points,ahead,cleared,waste,step,goalFor}
+// Only completed boards have a stop report. No route is simulated.
+function flowStop(b){
+ if(!b.done)return null
+ const edge=b.leak===-1
+ const cell=b.delivered?b.end:edge?(b.wet.at(-1)??b.start):b.leak
+ const why=b.delivered?(cleared(b)?'Reached OUT':'Reached OUT too early'):
+  edge?'Board edge':cell===b.start?'Back at the inlet':
+  b.rocks.includes(cell)?'Obstacle':cell===b.arrow&&b.dir!==b.only?'Wrong way':
+  cell in b.tiles?'No matching opening':'Gap'
+ return {cell,why}
+}
+
+const contracts=[
+ {id:'cross',name:'Double back',task:'Fill 6. Pass through the same cross twice.',gold:0},
+ {id:'spring',name:'Spring water',task:'Fill 8. Use both the reservoir and the gold pipe.',gold:1},
+ {id:'port',name:'Port authority',task:'Fill 11. Use the one-way pipe and deliver to OUT.',gold:1}
+]
+function contractBoard(job){
+ if(job.id==='cross'){
+  const b=level(0,42).b
+  Object.assign(b,{w:5,h:4,start:5,goal:6,delay:5})
+  b.deck.splice(0,6,6,5,4,3,1,1)
+  return b
+ }
+ return level(job.id==='spring'?1:2,42).b
+}
+function contractResult(job,b){
+ const loss=(waste(b)+b.penalty)/50
+ const missed=job.id==='cross'?(!b.crosses?'Cross twice':''):
+  job.id==='spring'?(!b.wet.includes(b.tank)?'Use the reservoir':!b.wet.includes(b.gold)?'Use the gold pipe':''):
+  !b.wet.includes(b.arrow)?'Use the one-way pipe':''
+ const medal=!b.done||!cleared(b)||missed?0:loss<=job.gold?3:loss===job.gold+1?2:1
+ return {medal,loss,missed}
+}
+if(typeof module!=='undefined')module.exports={flowStop,contracts,contractBoard,contractResult,level,advance,place,open,exit,points,ahead,cleared,waste,step,goalFor}

@@ -6,6 +6,11 @@ const keyboardNavigation=window.pipesKeyboardNavigation===true
 // An explicit one-switch launch avoids requiring a second switch for setup.
 if(!keyboardNavigation&&new URLSearchParams(location.search).get('scan')==='auto')scan.setAutoScan(true)
 let {sound=true,best=0,run}=stored
+let medals=stored.medals||{},jobs=stored.jobs||{}
+const medalNames=['No medal','Bronze','Silver','Gold']
+let contract=contracts.find(j=>j.id===stored.activeJob&&jobs[j.id]?.b)
+if(contract)run=jobs[contract.id]
+let selectedJob=null
 try{
  if(typeof stored.voice==='boolean'&&!localStorage.getItem('narbe-voice-settings'))
   speech.updateSettings({ttsEnabled:stored.voice})
@@ -37,8 +42,7 @@ function undoPlacement(){
  const previous=undoStack.pop()
  b=previous.board
  score=previous.score
- scores=previous.scores
- best=previous.best
+ if(!contract){scores=previous.scores;best=previous.best}
  returnMode='row'
  selectRow()
 }
@@ -157,6 +161,7 @@ function introductionCells(board=b,key=introKey){
 function currentIntroduction(){return specialLessons().find(entry=>entry[0]===introKey)}
 function acknowledgeIntroduction(){introduced.add(introKey);nextIntroduction()}
 function resumeMode(){
+ if(mode==='contracts'||mode==='briefing')return 'title'
  if(mode==='tools')return 'row'
  if(inspectionModes.includes(mode)||mode==='cell')return 'row'
  if(trainingModes.includes(mode)||mode==='manual')return helpFrom
@@ -171,10 +176,33 @@ function resumeMode(){
  default:return mode
  }
 }
+function snapshot(){
+ return {b,undoStack,usedUndo,roundAwarded,round,score,seed,spare,runId,targetSpoken,mode:resumeMode()}
+}
+function playJob(job,restart=false){
+ contract=job
+ const saved=jobs[job.id]
+ round=score=0;spare=false;usedUndo=roundAwarded=targetSpoken=false
+ undoStack=[]
+ if(saved?.b&&!restart){
+  b=saved.b;undoStack=saved.undoStack||[];usedUndo=!!saved.usedUndo
+  if(b.done){mode='result';return}
+ }else b=contractBoard(job)
+ nextIntroduction()
+}
+function leaveJob(keep){
+ if(keep)jobs[contract.id]={...snapshot(),mode:'row'}
+ else delete jobs[contract.id]
+ contract=null
+ returnToTitle()
+ mode='contracts'
+}
 function save(){
  try{
+  if(contract)jobs[contract.id]=snapshot()
+  else stored.run=snapshot()
   PipesProfileStorage.write(localStorage,saveKey,{sound,best,still,scores,trained,introduced:[...introduced],
-   run:{b,undoStack,usedUndo,roundAwarded,round,score,seed,spare,runId,targetSpoken,mode:resumeMode()}})
+   run:stored.run,jobs,medals,activeJob:contract?.id})
  }catch{}
 }
 let returnMode='row'
@@ -238,12 +266,22 @@ function exitToHub(){
 }
 let exitReturn='title'
 function commitRoundAchievement(){
+ if(contract){
+  const rank=contractResult(contract,b).medal
+  medals[contract.id]=Math.max(rank,medals[contract.id]||0)
+  return
+ }
  if(roundAwarded||!b?.done||!cleared(b))return
  roundAwarded=true
  globalThis.PipesHubAchievements?.completed(runId,round,usedUndo)
 }
 function finish(){
  mode='result'
+ if(contract){
+  if(!canUndo())commitRoundAchievement()
+  tone(contractResult(contract,b).medal?780:118)
+  return
+ }
  if(cleared(b)){score+=points(b);bank();if(!canUndo())commitRoundAchievement()}
  best=Math.max(best,score)
  tone(cleared(b)?780:118)
@@ -271,23 +309,32 @@ function describeCell(i){
 function cellContents(i){
  const parts=[]
  if(i===b.start)parts.push('Inlet facing right')
- else if(i===b.end)parts.push('Outlet')
+ else if(i===b.end)parts.push('Outlet. Fill '+b.goal+' before delivery')
  else if(b.rocks.includes(i))parts.push('Blocked')
  else{
-  if(i===b.tank)parts.push('Reservoir')
-  if(i===b.gold)parts.push('Bonus pipe')
-  if(i===b.arrow)parts.push('One way '+directions[b.only])
+  if(i===b.tank)parts.push('Reservoir. Pauses for two placements. 300 points')
+  if(i===b.gold)parts.push('Gold star. 500 bonus points')
+  if(i===b.arrow)parts.push('One way '+directions[b.only]+'. Enter from the '+directions[opposite(b.only)])
   if(b.gate!=null&&(i===b.gate||i===b.gate+(b.h-1)*b.w))
    parts.push(i===b.gate?'Top link to bottom':'Bottom link to top')
   if(i in b.tiles){
-   parts.push(names[b.tiles[i]].replace(' + ',' and '))
+   parts.push(b.tiles[i]===6?'Cross. Two straight channels, no turns':names[b.tiles[i]].replace(' + ',' and '))
    parts.push(b.wet.includes(i)?'Wet':b.fixed?.includes(i)?'Fixed':'Replaceable')
   }else parts.push('Empty')
  }
- if(i===ahead(b))parts.push('Next flow from '+directions[opposite(b.dir)])
+ if(!b.done&&i===ahead(b))parts.push('Next flow from '+directions[opposite(b.dir)])
  return parts.join('. ')+'.'
 }
+function stopReport(){
+ const {cell,why}=flowStop(b)
+ const cause=why==='Wrong way'?why+'. Arrow points '+directions[b.only]:
+  why==='No matching opening'?'No opening on the '+directions[opposite(b.dir)]:
+  why==='Board edge'?'Board edge ('+directions[b.dir]+')':why
+ return cause+'. '+coordinates(cell)+'. '+b.wet.length+' of '+b.goal+' filled.'+
+  (b.end!=null&&!b.delivered?' Missed OUT.':'')
+}
 function flowReport(){
+ if(b.done)return stopReport()
  const head=b.wet.at(-1)??b.start,j=ahead(b)
  const status=b.hold?'Pause for '+b.hold+' placements.':b.used<b.delay?'Starts in '+(b.delay-b.used)+' placements.':'Flowing.'
  return b.wet.length+' filled. '+status+' '+coordinates(head)+', facing '+directions[b.dir]+'. '+describeCell(j)
@@ -316,7 +363,7 @@ function inspectActions(add){
   add('Pipe queue',read('Pipe queue',b.deck.slice(b.used,b.used+5).map((p,k)=>(k?'Next '+k:'Now')+', '+names[p].replace(' + ',' and ')).join('. ')))
   add('Inspect rows',()=>mode='survey')
   add('Special tiles',()=>mode='specialGroups')
-  add('Round summary',read('Round '+(round+1),b.w+' columns, '+b.h+' rows. '+b.wet.length+' of '+b.goal+' filled. '+(b.end!=null?'Finish at OUT. No retry.':spare?'One spare left.':'Spare used.')))
+  add('Round summary',read('Round '+(round+1),b.w+' columns, '+b.h+' rows. '+b.wet.length+' of '+b.goal+' filled. '+(contract?contract.task+' Unlimited retries.':b.end!=null?'Finish at OUT. No retry.':spare?'One spare left.':'Spare used.')))
   add('Back to game',selectRow)
  }else if(mode==='specialGroups'){
   for(const [label,cells] of specialGroups(b)){
@@ -377,9 +424,19 @@ function actions(){
   if(trained)add('Start game',start)
   add('How to play',()=>{helpFrom='title';beginPractice()})
   if(!trained)add('Start game',start)
+  add('Waterworks',()=>mode='contracts')
   add('High scores',showScores)
   options()
   exitOption()
+ }else if(mode==='contracts'){
+  for(const job of contracts){
+   const suffix=(jobs[job.id]?'Saved · ':'')+medalNames[medals[job.id]||0]
+   add(job.name+' · '+suffix,()=>{selectedJob=job;mode='briefing'},null,job.id)
+  }
+  add('Back to main menu',()=>mode='title')
+ }else if(mode==='briefing'){
+  add(jobs[selectedJob.id]?'Resume contract':'Start contract',()=>playJob(selectedJob))
+  add('Back to contracts',()=>mode='contracts')
  }else if(mode==='tools'){
   add('Back to rows',selectRow)
   add('Pause',()=>mode='pause')
@@ -391,12 +448,14 @@ function actions(){
   add('Continue',selectRow)
   add('I Need Help',requestHelp)
   options()
-  add('Restart game…',()=>mode='restartConfirm')
-  add('Main menu…',()=>mode='quit')
+  add(contract?'Restart contract…':'Restart game…',()=>mode='restartConfirm')
+  if(contract)add('Save and leave',()=>leaveJob(true))
+  else add('Main menu…',()=>mode='quit')
   exitOption()
  }else if(mode==='restartConfirm'){
   add('Back',()=>mode='pause')
-  add('Restart from round 1',start)
+  if(contract)add('Restart contract',()=>playJob(contract,true))
+  else add('Restart from round 1',start)
  }else if(mode==='exitConfirm'){
   add('Back',()=>mode=exitReturn)
   add('Exit to Hub',exitToHub)
@@ -417,6 +476,7 @@ function actions(){
   add('Back to options',()=>mode='options')
   add('Erase OH NO, PIPES! progress',()=>{
    returnToTitle()
+   contract=null;jobs={};medals={}
    best=0;scores=[];trained=false;targetSpoken=false;introduced.clear()
    seed=undefined;runId=null;pendingResult=null
    parentFocus.clear()
@@ -461,6 +521,13 @@ function actions(){
    if(!canUndo())return add(label,commit)
    add(label+'…',()=>{pendingResult={label,run:commit};mode='resultConfirm'})
   }
+  if(contract){
+   leave('Contracts',()=>leaveJob(false))
+   if(canUndo())add('Undo placement',undoPlacement)
+   leave('Try again',()=>playJob(contract,true))
+   add('Medal details',()=>mode='tally')
+   return list
+  }
   if(cleared(b))leave('Next round',()=>{round++;deal()})
   else if(spare&&b.end==null)leave('Use spare · Retry',()=>{spare=false;deal(round<3&&b.w===5+round,!b.fixed)})
   else leave('Play again',start)
@@ -477,6 +544,24 @@ function copy(){
  if(inspectionModes.includes(mode))return inspectCopy()
  if(trainingModes.includes(mode))return trainingCopy()
  if(mode==='manual')return ['Page '+(lesson+1)+' / '+lessons.length,...lessons[lesson]]
+ if(mode==='contracts'){
+  const job=contracts.find(j=>j.id===items[index]?.id)
+  return ['Waterworks','Choose a contract',job?job.task:'Earn medals by wasting fewer pipes. Unlimited retries.']
+ }
+ if(mode==='briefing'){
+  const limit=selectedJob.gold
+  return ['Waterworks',selectedJob.name,selectedJob.task+(limit?' For Gold, waste at most one pipe.':' For Gold, waste no pipes.')+' Unused and replaced pipes count.']
+ }
+ if(contract){
+  const result=b.done?contractResult(contract,b):null
+  if(mode==='result')return [contract.name,result.medal?medalNames[result.medal]+' medal':'Contract missed',
+   stopReport()+(result.missed?' '+result.missed+'.':'')]
+  if(mode==='tally')return ['Medal details',result.loss+' wasted',
+   'Unused '+waste(b)/50+'. Replaced '+b.penalty/50+'. Complete the job for Bronze. Silver up to '+(contract.gold+1)+' wasted. Gold up to '+contract.gold+'.']
+  if(mode==='restartConfirm')return ['Restart',contract.name,'Discard this attempt and try the same board again? Your best medal stays.']
+  if(mode==='row'||mode==='cell')return [mode==='row'?'Choose row':'Choose column',contract.name,contract.task+
+   (b.hold?' Water paused for '+b.hold+' more.':'')]
+ }
  switch(mode){
  case 'scores':{
   const rank=index-1-Number(scores.length>5)+5*page
@@ -487,9 +572,10 @@ function copy(){
  case 'guide':return ['Fixed pipes','Board guide',b.gate!=null?'Violet ports link top and bottom. Follow the white arrow. Blue +2 pauses flow. Gold star adds 500.'+(b.end!=null?' Fill '+b.goal+' then reach OUT.':''):'Blue +2 holds water for two placements and adds 300 points. Gold star adds 500. Neither pipe can move.']
  case 'tally':return ['Score details',win?'Banked '+points(b):'No points banked',
   'Flow '+n*100+' · Extra '+Math.max(0,n-b.goal)*50+' · Specials '+b.bonus+' · Clear '+(win?500:0)+' · Replaced −'+b.penalty+' · Unused −'+waste(b)]
- case 'title':return trained?['Endless arcade','Feed the flow','Keep the water moving. Play as many rounds as you like.']:
+ case 'title':if(items[index]?.label==='Waterworks')return ['Waterworks','Contracts','Choose a fixed board. Earn medals for using pipes efficiently.']
+  return trained?['Endless arcade','Feed the flow','Keep the water moving. Play as many rounds as you like.']:
   ['Welcome','Connect the pipes',keyboardNavigation?'Tab to How to play and activate for guided practice. Start game skips practice.':scan.getSettings().autoScan?'Wait for How to play to highlight and press your switch for guided practice. Start game skips practice.':'Use the Next switch to highlight How to play, then the Select switch to practise. Start game skips practice.']
- case 'resetConfirm':return ['Reset progress','Erase progress?','This erases your current game, Undo history, practice completion and high scores. Your settings stay. Choose Back to cancel.']
+ case 'resetConfirm':return ['Reset progress','Erase progress?','This erases your current game, Undo history, practice, contracts, medals and scores. Your settings stay. Choose Back to cancel.']
  case 'options':if(items[index]?.id==='graphics')return ['Settings','Graphics',graphics.label()]
   return ['Settings','Options',keyboardNavigation?'Keyboard navigation is active. Switch scanning preferences are unchanged.':'Select Auto Scan for one switch. Scan speed runs from 1 to 5 seconds.']
  case 'tools':return ['Board controls','Water paused','Inspect the board, run the water or pause for help and settings.']
@@ -497,15 +583,13 @@ function copy(){
  case 'exitConfirm':return ['Exit game','Return to Hub?','Your game is saved on this device. Select Back to stay.']
  case 'restartConfirm':return ['Restart','Start over?','Restarting clears your current game and Undo history. Your high scores stay saved.']
  case 'quit':return ['End this run?','Return to menu?','Your current game will end. Your best score stays saved.']
- case 'check':return ['Final flush','Run water now?',b.end!=null?'Meet the target and reach OUT. No retry or undo after this.':'Running water ends building and clears Undo. Unused pipes cost 50 each.']
+ case 'check':return ['Final flush','Run water now?',contract?'This ends building and clears Undo. You can retry the contract.':b.end!=null?'Meet the target and reach OUT. No retry or undo after this.':'Running water ends building and clears Undo. Unused pipes cost 50 each.']
  case 'pump':return ['Final flush','Water running','Watch how far the water gets.']
  case 'resultConfirm':return ['Leave round',pendingResult.label+'?',
   'This clears Undo for this round. Choose Back to keep your result and review the last placement.']
  case 'result':return [win?'+'+points(b)+' points':spare&&b.end==null?'One spare available':'Run ended',
   win?'Round clear!':b.end!=null||!spare?'Game over':'Pipe burst!',
-  win?n+' filled. Bonuses +'+(b.bonus+Math.max(0,n-b.goal)*50)+'. Unused −'+waste(b)+'. ':
-  b.end!=null?(b.delivered?'Reached OUT too early. ':'Missed OUT. ')+n+' of '+b.goal+' filled. Both goals are required.':
-  'Flow stopped at '+n+' of '+b.goal+'. '+(spare?'Retry the same deal.':'Best '+best+'.')]
+  stopReport()]
  }
  const a=items[index]||{}
  if(a.label==='Inspect board')return ['Inspection','Read the board','Check the water, queue or any tile without placing a pipe.']
@@ -540,17 +624,17 @@ function paint(){
  $('undo').classList.toggle('selected',action?.run===undoPlacement)
  ;['zone','task','help'].forEach((id,i)=>$(id).textContent=texts[i])
  if(mode==='scores')scoreboard()
- $('stage').textContent=training?'Training':mode==='scores'?'Top 10':'Round '+(round+1)
- $('score').textContent=training?'No score':['title','scores'].includes(mode)?'Best '+best:(score+(board.done?0:points(b)))+' pts'
+ $('stage').textContent=contract?'Waterworks':training?'Training':mode==='scores'?'Top 10':'Round '+(round+1)
+ $('score').textContent=contract?medalNames[medals[contract.id]||0]:training?'No score':['title','scores'].includes(mode)?'Best '+best:(score+(board.done?0:points(b)))+' pts'
  $('meter').replaceChildren(...Array.from({length:board.goal},(_,i)=>{
   const segment=document.createElement('i')
   if(i<board.wet.length)segment.className='lit'
   return segment
  }))
- $('spare').textContent=training?'Practice only':board.end!=null?'OUT · No retry':spare?'◆ Spare available':'◇ Spare used'
+ $('spare').textContent=contract?'Unlimited retries':training?'Practice only':board.end!=null?'OUT · No retry':spare?'◆ Spare available':'◇ Spare used'
  const panel=$('panel')
  const host=mode==='title'?$('menu'):panel
- const showPanel=!keyboardNavigation&&['inspect','specialGroups','options','tools','pause','resetConfirm','restartConfirm','exitConfirm','quit','resultConfirm','check'].includes(mode)
+ const showPanel=!keyboardNavigation&&['contracts','briefing','inspect','specialGroups','options','tools','pause','resetConfirm','restartConfirm','exitConfirm','quit','resultConfirm','check'].includes(mode)
  panel.hidden=!showPanel
  // A hidden title button must not remain a candidate for external scanners.
  if(!showPanel&&panel.childElementCount){
@@ -695,10 +779,15 @@ function createKeyboardController(){
  return api
 }
 function spoken(item){
+ if(mode==='title'&&item.label==='Waterworks')return 'Waterworks contracts. Three challenges with medals.'
  if(item.id==='graphics')return graphics.label()
  if((mode==='readCell'||mode==='readSpecial')&&item.value!=null)return describeCell(item.value)
  if(mode==='readDetail'&&item.label==='Repeat')return 'Repeat details'
  if(mode==='scores'&&item.label.startsWith('Read rank'))return copy()[2]
+ if(mode==='contracts'){
+  const job=contracts.find(j=>j.id===item.id)
+  if(job)return item.label+'. '+job.task
+ }
  if(mode==='cell'&&item.value!=null)return item.label+'. '+names[b.deck[b.used]]+'. '+describeCell(item.value)
  return item.label
 }
@@ -714,7 +803,7 @@ function openScreen(restoreId=null,notice=''){
    const first=mode==='row'&&!targetSpoken&&speech.getSettings().ttsEnabled
    if(first)targetSpoken=true
    const intro=mode==='row'?
-    [first?'Fill '+b.goal+' pipes'+(b.end!=null?' then reach OUT':''):'',$('piece').textContent,$('pressure').textContent]:
+    [first&&contract?contract.task:first?'Fill '+b.goal+' pipes'+(b.end!=null?' then reach OUT':''):'',$('piece').textContent,$('pressure').textContent]:
     mode==='cell'?['Row '+(row+1)+'. Choose column']:
     [$('task').textContent,$('help').textContent]
    if(controller.getState().parked)intro.push('Parked. Press your switch to start scanning')
@@ -952,7 +1041,7 @@ function describeBoard(board,display,selected){
 function drawCurrent(){
  const training=trainingModes.includes(mode)
  const display=mode==='survey'?'row':mode==='practiceRow'?'row':mode==='practiceCell'?'cell':mode
- const marker=training?trainingCells[demo.used]:mode==='readDetail'?detail.cell:
+ const marker=mode==='result'?flowStop(b).cell:training?trainingCells[demo.used]:mode==='readDetail'?detail.cell:
   mode==='readCell'||mode==='readSpecial'?items[index]?.value:null
  describeBoard(training?demo:b,display,items[index]?.value)
  draw(training?demo:b,display,items[index]?.value,marker,mode==='specialIntro'?introductionCells():[])

@@ -140,3 +140,82 @@ console.log('Profile save isolation and legacy preservation passed');
  ctx.receive({...msg,data:{...msg.data,settings:{highContrast:false,largeText:false,reducedMotion:false,highlight:'cyan'}}});assert.equal(ctx.motion(),false);assert.equal(document.documentElement.dataset.hubHighlight,'cyan');
  console.log('PASS temporary hub display settings');
 }
+
+// Each fixed job has a verified Gold solution. No solver runs during play.
+{
+ const {contracts,contractBoard,contractResult,flowStop}=require('./logic')
+ const routes={cross:[6,7,2,1,11,16],spring:[10,9,18,38,37,36,27],port:[0,19,9,34,1,46,30,28,31]}
+ for(const job of contracts){
+  const board=contractBoard(job)
+  assert.equal(flowStop(board),null)
+  for(const i of routes[job.id])assert(place(board,i))
+  while(!board.done)advance(board)
+  const before=JSON.stringify(board)
+  assert.equal(contractResult(job,board).medal,3)
+  assert.equal(JSON.stringify(board),before)
+  assert.equal(contractResult(job,{...board,penalty:50}).medal,2)
+  assert.equal(contractResult(job,{...board,penalty:100}).medal,1)
+  const missing=job.id==='cross'?{crosses:0}:job.id==='spring'?{gold:-1}:{arrow:-1}
+  assert.equal(contractResult(job,{...board,...missing}).medal,0)
+ }
+ const stopped={...contractBoard(contracts[0]),wet:[6],done:true,leak:7}
+ assert.equal(flowStop(stopped).why,'Gap')
+ assert.deepEqual(flowStop({...stopped,leak:-1}),{why:'Board edge',cell:6})
+ assert.equal(flowStop({...stopped,rocks:[7]}).why,'Obstacle')
+ assert.equal(flowStop({...stopped,tiles:{7:1}}).why,'No matching opening')
+ assert.equal(flowStop({...stopped,arrow:7,only:2,tiles:{7:0}}).why,'Wrong way')
+ assert.equal(flowStop({...stopped,end:7,delivered:true}).why,'Reached OUT too early')
+ assert.equal(flowStop({...stopped,end:7,delivered:true,goal:1}).why,'Reached OUT')
+ console.log('Three Gold solutions, medal thresholds, objectives and stop reasons passed')
+}
+
+// Exercise the actual game actions and profile serialisation without rendering.
+{
+ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path')
+ const logic=fs.readFileSync(path.join(__dirname,'logic.js'),'utf8')
+ const script=source.slice(0,source.indexOf('if(!b)b=level(0,477).b\ncontroller='))
+ const saves=new Map(),localStorage={getItem:k=>saves.get(k),setItem:(k,v)=>saves.set(k,v)}
+ const win={location:{search:'',origin:'https://example.test'},NarbeScanManager:{getSettings:()=>({})}}
+ win.parent=win
+ const key='tideworksArcade'
+ saves.set(key,JSON.stringify({best:700,scores:[{id:'old',score:700}],trained:true}))
+ function launch(){
+  const ctx=vm.createContext({assert,localStorage,window:win,parent:win,location:win.location,URLSearchParams,
+   matchMedia:()=>({matches:false}),PipesProfileStorage:profileStorage,SafeAudio:{setEnabled(){},play(){}},
+   PipesHubAchievements:{completed(){throw Error('A contract awarded an Endless achievement')}}})
+  vm.runInContext(logic+'\n'+script+`
+   function choose(label){
+    const a=actions().find(x=>x.label.startsWith(label))
+    assert(a,mode+' missing '+label)
+    a.run();save()
+   }
+   function fit(i){
+    choose('Row '+(1+Math.floor(i/b.w)))
+    const action=actions().find(a=>a.value===i)
+    assert(action);action.run();save()
+   }
+  `,ctx)
+  return code=>vm.runInContext(code,ctx)
+ }
+ let run=launch()
+ run(`choose('Waterworks');choose('Double back');choose('Start contract');fit(6)
+      choose('Board controls');choose('Pause');choose('Save and leave')
+      assert.equal(jobs.cross.b.used,1);choose('Spring water');choose('Start contract');save()`)
+ run=launch()
+ run(`assert.equal(contract.id,'spring');leaveJob(true);choose('Double back');choose('Resume')
+      assert.equal(b.used,1);choose('Undo placement');assert.equal(b.used,0)
+      for(const i of [6,7,2,1,11,16])fit(i)
+      assert.equal(medals.cross,undefined)
+      undoStack=[];while(!b.done)advance(b);finish();save()
+      assert.equal(copy()[1],'Gold medal');assert.equal(medals.cross,3)
+      choose('Contracts');assert(!jobs.cross);assert(jobs.spring)
+      choose('Back to main menu');choose('Start game');save()`)
+ const state=JSON.parse(saves.get(key))
+ assert.equal(state.medals.cross,3)
+ assert.equal(state.best,700)
+ assert.deepEqual(state.scores,[{id:'old',score:700}])
+ assert.equal(state.run.round,0)
+ assert.equal(state.run.mode,'row')
+ assert.equal(state.activeJob,undefined)
+ console.log('Contract resume, Undo, medals and Endless isolation passed')
+}
