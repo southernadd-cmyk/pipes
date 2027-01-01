@@ -69,7 +69,7 @@ Choose Score details at the end of a round for the breakdown. Only cleared round
 
 **Physical switch testing — 14 December 2026:** The developer tested the game using physical switch devices and reported that it works. The exact hardware models, browser, scan modes and individual speech/acceptance checks were not recorded. This confirms reported physical switch operation, not full Hub acceptance or a complete nonvisual playthrough.
 
-Options offers speech for choices, sound and reduced motion. Inspect board reads individual tiles on demand. This edition uses a separate local save from the previous route puzzle. Play offline by extracting the repository ZIP and opening index.html. Three.js r160 is bundled with its licence. Canvas provides a fallback without WebGL.
+Options offers speech for choices, sound and reduced motion. Inspect board reads individual tiles on demand. This edition uses a separate local save from the previous route puzzle. Play offline with a verified download from the Switch Game Hub, or by extracting the repository ZIP and opening index.html. Offline narration uses a temporarily available local browser voice; where no local voice is available scanning and visible instructions remain usable. The Help action shows its request on screen if speaking offline cannot be confirmed. The download and save remain separate. Three.js r160 is bundled with its licence. Canvas provides a fallback without WebGL.
 
 Run `node test.cjs` to replay 6,000 generated solutions and check crossing and locking rules. Each deal starts with a legal route, with the matching pieces shuffled in batches small enough to beat the advancing water. Later rounds include an extra piece to park. The solution is only used for testing.
 

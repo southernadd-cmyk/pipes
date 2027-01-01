@@ -6,6 +6,13 @@ window.NarbeVoiceManager = (function () {
   'use strict';
   const DEFAULT_SETTINGS = { ttsEnabled: true, voiceIndex: 0, voiceName: null, rate: 1, pitch: 1, volume: 1 };
   const speech = window.NarbePlatform.speech;
+  const offline = () => new URLSearchParams(location.search).get('hubOffline') === '1' || navigator.onLine === false;
+  function offlineVoice() {
+    const voices=speech.getVoices().filter(voice=>voice.localService===true);
+    return voices.find(voice=>voice.name===settings.voiceName)
+      || voices.find(voice=>/^en(?:[-_]|$)/i.test(voice.lang||'')||/english/i.test(voice.name))
+      || voices[0] || null;
+  }
   let settings, englishVoices = [], voicesLoaded = false, callbacks = [], activeSpeech = null;
   function normalize(raw) {
     const result = { ...DEFAULT_SETTINGS };
@@ -118,6 +125,10 @@ window.NarbeVoiceManager = (function () {
       finish({ reason: 'disabled', started: false });
       return ticket;
     }
+    // The downloaded snapshot never depends on a cloud engine. Use a local
+    // voice only for this request, leaving the saved settings untouched.
+    const disconnected=offline(),voice=disconnected?offlineVoice():getCurrentVoice();
+    if(disconnected&&!voice){finish({reason:'unavailable',started:false});return ticket;}
     const rate = options.rate || settings.rate;
     watchdog = setTimeout(() => {
       finish({ reason: 'timeout', started: didStart });
@@ -125,7 +136,7 @@ window.NarbeVoiceManager = (function () {
     }, getSpeechTimeout(text, rate));
     // The independent hub owns one optional neural engine for all embedded games.
     // Explicit communication and per-request overrides retain native semantics.
-    if (!options.force && options.rate == null && options.pitch == null && options.volume == null) {
+    if (!disconnected && !options.force && options.rate == null && options.pitch == null && options.volume == null) {
       try {
         const bridge = window.parent !== window && window.parent.SwitchHubSpeech;
         if (bridge?.version === 1) {
@@ -144,7 +155,7 @@ window.NarbeVoiceManager = (function () {
     try {
       nativeTicket = speech.speak(String(text), {
         rate, pitch: options.pitch ?? settings.pitch, volume: options.volume ?? settings.volume,
-        ...(getCurrentVoice() ? { voice: getCurrentVoice() } : {})
+        ...(voice ? { voice } : {})
       });
       nativeTicket.started.then(value => { if (!done) { didStart = value; resolveStart(value); } });
       nativeTicket.finished.then(finish, () => finish({ reason: 'error', started: didStart }));

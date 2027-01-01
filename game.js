@@ -241,14 +241,15 @@ function requestHelp(){
  clearHelp()
  const call=helpCall={}
  const message='I need help, please! I need help, please!'
+ const offline=new URLSearchParams(location.search).get('hubOffline')==='1'||navigator.onLine===false
  controller.setInputHeld(true)
- $('help').textContent='Asking for help aloud…'
+ $('help').textContent=offline?'I need help, please! Trying a local voice…':'Asking for help aloud…'
  const finish=result=>{
   if(helpCall!==call)return
   clearTimeout(call.timer)
   helpCall=null
   $('help').textContent=['end','ended'].includes(result?.reason)?
-   'Help request spoken. Select again to repeat.':'Speech could not be confirmed. Check your speaker.'
+   'Help request spoken. Select again to repeat.':offline?'I need help, please! Speech could not be confirmed offline. Show this message to someone nearby.':'Speech could not be confirmed. Check your speaker.'
   if(!pressed)controller.setInputHeld(false)
  }
  call.timer=setTimeout(()=>finish(null),12000)
