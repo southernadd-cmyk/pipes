@@ -10,7 +10,7 @@ let medals=stored.medals||{},jobs=stored.jobs||{}
 const medalNames=['No medal','Bronze','Silver','Gold']
 let contract=contracts.find(j=>j.id===stored.activeJob&&jobs[j.id]?.b)
 if(contract)run=jobs[contract.id]
-let selectedJob=null
+let selectedJob=null,contractPage=contract?Math.floor(contracts.indexOf(contract)/3):0
 try{
  if(typeof stored.voice==='boolean'&&!localStorage.getItem('narbe-voice-settings'))
   speech.updateSettings({ttsEnabled:stored.voice})
@@ -181,6 +181,7 @@ function snapshot(){
 }
 function playJob(job,restart=false){
  contract=job
+ contractPage=Math.floor(contracts.indexOf(job)/3)
  const saved=jobs[job.id]
  round=score=0;spare=false;usedUndo=roundAwarded=targetSpoken=false
  undoStack=[]
@@ -424,15 +425,16 @@ function actions(){
   if(trained)add('Start game',start)
   add('How to play',()=>{helpFrom='title';beginPractice()})
   if(!trained)add('Start game',start)
-  add('Waterworks',()=>mode='contracts')
+  add('Waterworks',()=>{contractPage=0;mode='contracts'})
   add('High scores',showScores)
   options()
   exitOption()
  }else if(mode==='contracts'){
-  for(const job of contracts){
+  for(const job of contracts.slice(contractPage*3,contractPage*3+3)){
    const suffix=(jobs[job.id]?'Saved · ':'')+medalNames[medals[job.id]||0]
    add(job.name+' · '+suffix,()=>{selectedJob=job;mode='briefing'},null,job.id)
   }
+  add(contractPage?'Previous contracts':'More contracts',()=>{contractPage=contractPage?0:1})
   add('Back to main menu',()=>mode='title')
  }else if(mode==='briefing'){
   add(jobs[selectedJob.id]?'Resume contract':'Start contract',()=>playJob(selectedJob))
@@ -546,7 +548,7 @@ function copy(){
  if(mode==='manual')return ['Page '+(lesson+1)+' / '+lessons.length,...lessons[lesson]]
  if(mode==='contracts'){
   const job=contracts.find(j=>j.id===items[index]?.id)
-  return ['Waterworks','Choose a contract',job?job.task:'Earn medals by wasting fewer pipes. Unlimited retries.']
+  return ['Waterworks · Page '+(contractPage+1)+' of 2','Choose a contract',job?job.task:'Earn medals by wasting fewer pipes. Unlimited retries.']
  }
  if(mode==='briefing'){
   const limit=selectedJob.gold
@@ -779,7 +781,7 @@ function createKeyboardController(){
  return api
 }
 function spoken(item){
- if(mode==='title'&&item.label==='Waterworks')return 'Waterworks contracts. Three challenges with medals.'
+ if(mode==='title'&&item.label==='Waterworks')return 'Waterworks contracts. Six challenges with medals.'
  if(item.id==='graphics')return graphics.label()
  if((mode==='readCell'||mode==='readSpecial')&&item.value!=null)return describeCell(item.value)
  if(mode==='readDetail'&&item.label==='Repeat')return 'Repeat details'

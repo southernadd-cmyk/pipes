@@ -144,7 +144,7 @@ console.log('Profile save isolation and legacy preservation passed');
 // Each fixed job has a verified Gold solution. No solver runs during play.
 {
  const {contracts,contractBoard,contractResult,flowStop}=require('./logic')
- const routes={cross:[6,7,2,1,11,16],spring:[10,9,18,38,37,36,27],port:[0,19,9,34,1,46,30,28,31]}
+ const routes={cross:[6,7,2,1,11,16],spring:[10,9,18,38,37,36,27],port:[0,19,9,34,1,46,30,28,31],works:[15,9,16,11,10,25,18],border:[2,19,20,40,47,46,45,36,27,37,39],stations:[0,19,9,42,46,1,38,47,31,40,32,24]}
  for(const job of contracts){
   const board=contractBoard(job)
   assert.equal(flowStop(board),null)
@@ -153,9 +153,16 @@ console.log('Profile save isolation and legacy preservation passed');
   const before=JSON.stringify(board)
   assert.equal(contractResult(job,board).medal,3)
   assert.equal(JSON.stringify(board),before)
-  assert.equal(contractResult(job,{...board,penalty:50}).medal,2)
-  assert.equal(contractResult(job,{...board,penalty:100}).medal,1)
-  const missing=job.id==='cross'?{crosses:0}:job.id==='spring'?{gold:-1}:{arrow:-1}
+  if(job.id==='works'){
+   // Unused pipes reduce medals, but replacing any pipe misses the objective.
+   assert.equal(contractResult(job,{...board,tiles:{...board.tiles,0:0}}).medal,2)
+   assert.equal(contractResult(job,{...board,tiles:{...board.tiles,0:0,1:0}}).medal,1)
+   assert.equal(contractResult(job,{...board,penalty:50}).medal,0)
+  }else{
+   assert.equal(contractResult(job,{...board,penalty:50}).medal,2)
+   assert.equal(contractResult(job,{...board,penalty:100}).medal,1)
+  }
+  const missing=job.id==='cross'?{crosses:0}:job.id==='spring'?{gold:-1}:job.id==='works'?{penalty:50}:job.id==='border'?{gate:-1}:{arrow:-1}
   assert.equal(contractResult(job,{...board,...missing}).medal,0)
  }
  const stopped={...contractBoard(contracts[0]),wet:[6],done:true,leak:7}
@@ -166,7 +173,7 @@ console.log('Profile save isolation and legacy preservation passed');
  assert.equal(flowStop({...stopped,arrow:7,only:2,tiles:{7:0}}).why,'Wrong way')
  assert.equal(flowStop({...stopped,end:7,delivered:true}).why,'Reached OUT too early')
  assert.equal(flowStop({...stopped,end:7,delivered:true,goal:1}).why,'Reached OUT')
- console.log('Three Gold solutions, medal thresholds, objectives and stop reasons passed')
+ console.log('Six Gold solutions, medal thresholds, objectives and stop reasons passed')
 }
 
 // Exercise the actual game actions and profile serialisation without rendering.
@@ -209,9 +216,15 @@ console.log('Profile save isolation and legacy preservation passed');
       undoStack=[];while(!b.done)advance(b);finish();save()
       assert.equal(copy()[1],'Gold medal');assert.equal(medals.cross,3)
       choose('Contracts');assert(!jobs.cross);assert(jobs.spring)
-      choose('Back to main menu');choose('Start game');save()`)
+      choose('More contracts');choose('Street repairs');choose('Start contract');choose('Continue');fit(15)
+      choose('Board controls');choose('Pause');choose('Save and leave');assert.equal(jobs.works.b.used,1)
+      choose('Street repairs');choose('Resume');assert.equal(b.used,1);choose('Undo placement')
+      for(const i of [15,9,16,11,10,25,18])fit(i)
+      undoStack=[];while(!b.done)advance(b);finish();save();assert.equal(medals.works,3)
+      choose('Contracts');choose('Previous contracts');choose('Back to main menu');choose('Start game');save()`)
  const state=JSON.parse(saves.get(key))
  assert.equal(state.medals.cross,3)
+ assert.equal(state.medals.works,3)
  assert.equal(state.best,700)
  assert.deepEqual(state.scores,[{id:'old',score:700}])
  assert.equal(state.run.round,0)
