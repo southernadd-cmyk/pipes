@@ -128,9 +128,9 @@ When launched by a compatible hub using profile saves v1, current puzzles, Undo 
 
 ### Waterworks contracts
 
-Choose **Waterworks** on the title screen. Each job has a fixed deal and unlimited retries. **Double back** requires six filled sections and water through both channels of one cross. **Spring water** requires eight filled sections, the reservoir and the gold pipe. **Port authority** requires eleven filled sections, the one-way pipe and delivery to OUT.
+Choose **Waterworks** on the title screen. Each job has a fixed deal and unlimited retries. **Double back** requires six filled sections and water through both channels of one cross. **Spring water** requires eight filled sections, the reservoir and the gold pipe. **Port authority** requires eleven filled sections, the one-way pipe and delivery to OUT. Select **More contracts** for three further jobs: **Street repairs** (seven filled sections around obstacles, without replacing a pipe), **Over the edge** (thirteen filled sections including a journey through the violet portals), and **All stations** (fourteen filled sections via reservoir, gold and one-way pipe before reaching OUT).
 
-Finish the job for Bronze. Each replacement and each unused player pipe counts as one wasted pipe. In Double back, waste at most one for Silver or none for Gold. In the other two jobs, waste at most two for Silver or one for Gold. There is no timer or Undo penalty. Confirm leaving a result to keep its medal if Undo is still available.
+Finish the job for Bronze. Each replacement and each unused player pipe counts as one wasted pipe. In Double back and Street repairs, waste at most one for Silver or none for Gold. In the other four jobs, waste at most two for Silver or one for Gold. Street repairs also forbids replacements at any medal level. There is no timer or Undo penalty. Confirm leaving a result to keep its medal if Undo is still available.
 
 Use **Board controls → Pause → Save and leave** to set a job aside. Each job keeps its own board, Undo history and best medal for the current profile. Contract results stay separate from Endless scores and Hub achievements.
 

@@ -174,7 +174,10 @@ function flowStop(b){
 const contracts=[
  {id:'cross',name:'Double back',task:'Fill 6. Pass through the same cross twice.',gold:0},
  {id:'spring',name:'Spring water',task:'Fill 8. Use both the reservoir and the gold pipe.',gold:1},
- {id:'port',name:'Port authority',task:'Fill 11. Use the one-way pipe and deliver to OUT.',gold:1}
+ {id:'port',name:'Port authority',task:'Fill 11. Use the one-way pipe and deliver to OUT.',gold:1},
+ {id:'works',name:'Street repairs',task:'Fill 7 around the obstacles. Never replace a pipe.',gold:0},
+ {id:'border',name:'Over the edge',task:'Fill 13. Send water through the violet portals.',gold:1},
+ {id:'stations',name:'All stations',task:'Fill 14. Use the reservoir, gold and one-way pipe, then deliver to OUT.',gold:1}
 ]
 function contractBoard(job){
  if(job.id==='cross'){
@@ -183,13 +186,27 @@ function contractBoard(job){
   b.deck.splice(0,6,6,5,4,3,1,1)
   return b
  }
+ if(job.id==='works'){
+  const b=level(0,100).b
+  Object.assign(b,{start:14,goal:7,delay:4,rocks:[8,12,17,19,23,24]})
+  b.deck.splice(0,7,0,3,5,4,0,2,1)
+  return b
+ }
+ if(job.id==='border')return level(4,100).b
+ if(job.id==='stations')return level(5,99).b
  return level(job.id==='spring'?1:2,42).b
 }
 function contractResult(job,b){
  const loss=(waste(b)+b.penalty)/50
+ const far=b.gate+b.w*(b.h-1)
+ const wrapped=b.gate!=null&&b.wet.some((cell,i)=>i>0&&
+  ((cell===b.gate&&b.wet[i-1]===far)||(cell===far&&b.wet[i-1]===b.gate)))
+ const specials=()=>!b.wet.includes(b.tank)?'Use the reservoir':!b.wet.includes(b.gold)?'Use the gold pipe':''
  const missed=job.id==='cross'?(!b.crosses?'Cross twice':''):
-  job.id==='spring'?(!b.wet.includes(b.tank)?'Use the reservoir':!b.wet.includes(b.gold)?'Use the gold pipe':''):
-  !b.wet.includes(b.arrow)?'Use the one-way pipe':''
+  job.id==='spring'?specials():
+  job.id==='works'?(b.penalty?'Avoid replacing pipes':''):
+  job.id==='border'?(!wrapped?'Use the violet portals':''):
+  (job.id==='stations'?specials():'')||(!b.wet.includes(b.arrow)?'Use the one-way pipe':'')
  const medal=!b.done||!cleared(b)||missed?0:loss<=job.gold?3:loss===job.gold+1?2:1
  return {medal,loss,missed}
 }
