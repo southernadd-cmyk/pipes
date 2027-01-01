@@ -106,9 +106,13 @@
         // B. Wake up Voices (Silent Speak)
         if (window.speechSynthesis && !window.speechSynthesis.speaking) {
             const silent = new SpeechSynthesisUtterance('');
-            silent.volume = 0; 
+            silent.volume = 0;
             silent.rate = 10;
-            window.speechSynthesis.speak(silent);
+            const offline=new URLSearchParams(location.search).get('hubOffline')==='1'||navigator.onLine===false;
+            if(offline){
+                const local=window.speechSynthesis.getVoices().find(v=>v.localService===true);
+                if(local){silent.voice=local;window.speechSynthesis.speak(silent);}
+            }else window.speechSynthesis.speak(silent);
         }
 
         // C. Clean up

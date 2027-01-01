@@ -2,6 +2,7 @@
 (function(){
   'use strict';
   const owner=window,scriptURL=document.currentScript.src;
+  const offline=()=>new URLSearchParams(location.search).get('hubOffline')==='1'||navigator.onLine===false;
   const supported=()=>isSecureContext&&typeof HTMLMediaElement.prototype.setSinkId==='function'&&!!navigator.mediaDevices?.enumerateDevices;
   const previewText='Hello from your communication speaker.';
   const voices=[
@@ -41,7 +42,7 @@
       if(workerMode==='fast'&&readyVoice!==selectedVoice())readyVoice='';
       if(worker&&(workerMode!==backendFor()||(workerMode==='pocket'&&pocketSignature!==signature()))){failWorker('Voice changed.');preparing=null;}
       revision++;channel?.stop();channel?.selectSink(store.readCached().sinkId);phase='idle';detail='';notify();
-      if(store.readCached().enabled)void prepareVoice();
+      if(store.readCached().enabled&&!offline())void prepareVoice();
       else{failWorker('Speaker Mode off.');preparing=null;readyVoice='';}
     }});
     function snapshot(){return {...store.readCached(),supported:supported(),outputs:[...outputs],phase,detail,owner:eventOwner,permissionPending,voices:store.readCached().speechMode==='fast'?fastVoices:voicesFor(store.readCached()),voice:selectedVoice(),voiceReady:readyVoice===selectedVoice(),voicePreparing:preparing?.voice===selectedVoice()};}
@@ -49,6 +50,7 @@
     function report(value){phase=value.phase;detail=value.detail||'';eventOwner=value.owner;notify();}
     function failWorker(message){worker?.terminate();worker=null;workerMode=null;readyVoice='';prefetchOwner=undefined;for(const p of pending.values())p.reject(Error(message));pending.clear();}
     function request(message){
+      if(offline())return Promise.reject(Error('Speaker voices require a connection.'));
       if(!worker){
         workerMode=backendFor();pocketSignature=signature();
         worker=new Worker(new URL(workerMode==='fast'?'communication-fast-worker.js':workerMode==='pocket'?'communication-pocket-worker.js':'communication-worker.js',scriptURL),{type:workerMode==='fast'?'classic':'module'});
@@ -69,7 +71,7 @@
       return result;
     }
     async function prepareVoice(){
-      const voice=selectedVoice(),setupRevision=revision;if(!supported())return;
+      const voice=selectedVoice(),setupRevision=revision;if(offline()||!supported())return;
       if(preparing&&preparing.voice!==voice){worker?.postMessage({type:'cancel',id:preparing.id});pending.get(preparing.id)?.reject(Error('Voice changed.'));pending.delete(preparing.id);preparing=null;}
       if(readyVoice===voice)return;
       try{
@@ -113,7 +115,7 @@
       finally{permissionPending=false;notify();}
     }
     function prefetch(texts,who){
-      if(!worker||!store.readCached().enabled||!Array.isArray(texts))return;
+      if(offline()||!worker||!store.readCached().enabled||!Array.isArray(texts))return;
       if(texts.length&&readyVoice!==selectedVoice())return;
       if(!texts.length&&prefetchOwner!==who)return;
       prefetchOwner=texts.length?who:undefined;
@@ -132,7 +134,7 @@
     };
     navigator.mediaDevices?.addEventListener('devicechange',()=>{if(store.readCached().enabled)void refresh();});
     NarbePlatform.lifecycle.onClose(()=>service.dispose());
-    if(store.readCached().enabled){void refresh();void prepareVoice();}
+    if(store.readCached().enabled&&!offline()){void refresh();void prepareVoice();}
   }
   function ended(reason){return {started:Promise.resolve(false),finished:Promise.resolve({reason,started:false}),cancel(){}};}
   let helpStatus,helpTimer,helpRevision=0;
@@ -143,7 +145,7 @@
     // A tool may update before its already-open Hub tab. Keep that old service usable until refresh.
     prefetch:texts=>service.prefetch?.(texts,owner),
     speak(text,fallback,{notBefore=0}={}){
-      if(!api.isEnabled())return fallback?.();
+      if(offline()||!api.isEnabled())return fallback?.()||ended('unavailable');
       // Communication is intentional output, independent of general/scan TTS.
       // Cancels only this page's previous private label, not future scanning.
       window.NarbeVoiceManager?.cancel();return service.speak(String(text),owner,notBefore);
@@ -151,7 +153,7 @@
     help(fallback,text='I need help'){
       // Auto Scan waits until the message has been said (choice-scan-adapter.js holdForSpeech).
       const holdScan=ticket=>{try{window.NarbeChoiceScanAdapter?.holdForSpeech?.(ticket,text);}catch(_){}return ticket;};
-      if(!api.isEnabled())return holdScan(fallback?.());
+      if(offline()||!api.isEnabled())return holdScan(fallback?.()||ended('unavailable'));
       if(!helpStatus){
         helpStatus=document.createElement('p');helpStatus.setAttribute('role','status');
         helpStatus.style.cssText='position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:calc(100vw - 32px);margin:0;padding:10px 16px;border:2px solid white;border-radius:10px;background:#111;color:white;font:18px/1.4 system-ui,sans-serif;text-align:center;pointer-events:none';
