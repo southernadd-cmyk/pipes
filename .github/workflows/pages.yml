@@ -27,7 +27,10 @@ jobs:
           python-version: '3.12'
       - run: node test.cjs
       - run: node tools/build-site.cjs public "$GITHUB_SHA"
-      - run: python -m pip install playwright==1.56.0 && python -m playwright install --with-deps chromium
+      - name: Use runner's installed Chrome
+        run: |
+          python -m pip install playwright==1.56.0
+          echo "CHROMIUM_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
       - run: python tests/test_offline.py
         env:
           PIPES_OFFLINE_SITE: public
