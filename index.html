@@ -442,6 +442,30 @@ body[data-mode=specialIntro] #help{color:#fff;font-weight:700}
    justify-content:space-between;
  }
 }
+
+/* Extreme short/narrow zoom: the normal side console cannot fit its
+   highlighted row/column label. Stack a real board above that label and
+   let remaining information reflow vertically. Switch focus follows the
+   active command; no manual scrolling is required to choose it. */
+@media(max-width:600px) and (max-height:360px){
+ html:not([data-pipes-keyboard]){overflow-x:hidden;overflow-y:auto}
+ html:not([data-pipes-keyboard]) body{overflow:visible}
+ html:not([data-pipes-keyboard]) main{
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;
+  width:100%;max-width:100%;height:auto;min-height:100dvh;align-content:start;
+ }
+ html:not([data-pipes-keyboard]) main>article{height:max(100px,52dvh);min-width:0;max-width:100%}
+ html:not([data-pipes-keyboard]) main>article:has(#panel:not([hidden])){height:max(140px,calc(100dvh - 8px))}
+ html:not([data-pipes-keyboard]) aside{display:flex!important;flex-direction:column;justify-content:flex-start;min-width:0;max-width:100%;overflow-x:clip;overflow-y:visible}
+ html:not([data-pipes-keyboard]) aside>*{flex-shrink:0;min-width:0;max-width:100%}
+ html:not([data-pipes-keyboard]) #choice,html:not([data-pipes-keyboard]) #menu{order:-1;min-width:0;max-width:100%}
+ html:not([data-pipes-keyboard]) #choice{min-height:36px;overflow-wrap:anywhere;white-space:normal}
+ html:not([data-pipes-keyboard]) #actionText{min-width:0;overflow-wrap:anywhere}
+ html:not([data-pipes-keyboard]) #menu{grid-template-columns:minmax(0,1fr)!important}
+ html:not([data-pipes-keyboard]) #panel:not([hidden]){align-content:start;grid-template-columns:minmax(0,1fr)!important}
+ html:not([data-pipes-keyboard]) :is(#panel,#menu) button{height:auto;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+ html:not([data-pipes-keyboard]) #rack{max-width:100%}
+}
 </style>
 </head><body>
 <main>
