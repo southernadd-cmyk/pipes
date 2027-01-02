@@ -619,7 +619,7 @@ function updateInformationFocus(){
 // Follow only the existing current choice at extreme zoom. Preserve all
 // board, queue and help information in the reflow; ordinary layouts stay fixed.
 function revealShortChoice(){
- if(keyboardNavigation||!matchMedia('(max-width:600px) and (max-height:360px)').matches)return
+ if(keyboardNavigation||!matchMedia('(max-width:420px) and (max-height:360px)').matches)return
  const panel=$('panel'),root=document.scrollingElement
  const target=mode==='title'?$('menu').querySelector('.active'):!panel.hidden?panel.querySelector('.active'):$('choice')
  if(!target||!root)return
