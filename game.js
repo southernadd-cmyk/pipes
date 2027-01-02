@@ -616,6 +616,25 @@ function updateInformationFocus(){
  const info=$('information')
  info.tabIndex=info.scrollHeight>info.clientHeight+1?0:-1
 }
+// Follow only the existing current choice at extreme zoom. Preserve all
+// board, queue and help information in the reflow; ordinary layouts stay fixed.
+function revealShortChoice(){
+ if(keyboardNavigation||!matchMedia('(max-width:420px) and (max-height:360px)').matches)return
+ const panel=$('panel'),root=document.scrollingElement
+ const target=mode==='title'?$('menu').querySelector('.active'):!panel.hidden?panel.querySelector('.active'):$('choice')
+ if(!target||!root)return
+ if(!panel.hidden&&panel.contains(target)){
+  const a=target.getBoundingClientRect(),d=panel.getBoundingClientRect(),top=d.top+panel.clientTop,bottom=top+panel.clientHeight
+  if(a.top<top||a.height>panel.clientHeight)panel.scrollTop+=a.top-top
+  else if(a.bottom>bottom)panel.scrollTop+=a.bottom-bottom
+ }
+ // Keep the board and the current row/column visible together whenever
+ // their actual heights fit. Otherwise reveal the label without losing the board.
+ if(target===$('choice'))root.scrollTop=0
+ const a=target.getBoundingClientRect()
+ if(a.top<0||a.height>innerHeight)root.scrollTop+=a.top
+ else if(a.bottom>innerHeight)root.scrollTop+=a.bottom-innerHeight
+}
 function paint(){
  document.body.dataset.mode=mode
  if(!b)b=level(0,477).b
@@ -686,6 +705,7 @@ function paint(){
  }
  drawCurrent()
  if(keyboardNavigation)requestAnimationFrame(updateInformationFocus)
+ else revealShortChoice()
 }
 
 // Stationary choices share one controller. Only a confirmed flush owns the clock.
@@ -928,6 +948,7 @@ if(keyboardNavigation){
 scan.subscribe(refresh)
 speech.onSettingsChange(refresh)
 NarbePlatform.lifecycle.onActivity(active=>{if(!active)cancelInput()})
+window.addEventListener('resize',()=>requestAnimationFrame(revealShortChoice))
 window.addEventListener('narbe-input-cancelled',cancelInput)
 window.addEventListener('keydown',down)
 window.addEventListener('keyup',up)

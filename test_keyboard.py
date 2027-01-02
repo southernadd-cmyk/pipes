@@ -129,7 +129,7 @@ try:
             # size of text-bearing nodes independently, not nested em values.
             # Geometry is measured in the real same-origin game iframe.
             before = page.viewport_size
-            for width,height in [(1280,720),(853,480),(320,720)]:
+            for width,height in [(1280,720),(853,480),(320,720),(320,256)]:
                 page.set_viewport_size({'width':width,'height':height})
                 frame.evaluate('() => new Promise(requestAnimationFrame)')
                 sizes = [False,True] if width==1280 else [False]
